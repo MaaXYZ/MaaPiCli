@@ -1626,6 +1626,7 @@ bool Configurator::save(const std::filesystem::path& user_dir)
 
     config_ = std::move(persisted_config);
     loaded_config_ = config_;
+    first_time_use_ = false;
     return true;
 }
 
@@ -1648,6 +1649,13 @@ std::optional<bool> Configurator::update_welcome_snapshots(
     ExistingConfigurationFile existing_file(*target_path);
     if (!existing_file.valid()) {
         return std::nullopt;
+    }
+    if (!existing_file.exists() && first_time_use_) {
+        // Show the announcement during setup. The first successful save persists it with the user's choices.
+        const bool changed = config_.last_welcome != declared || config_.last_resolved_welcome != resolved;
+        config_.last_welcome = std::move(declared);
+        config_.last_resolved_welcome = std::move(resolved);
+        return changed;
     }
     if (!existing_file.exists()) {
         LogError << "Cannot update welcome snapshots before a configuration exists"

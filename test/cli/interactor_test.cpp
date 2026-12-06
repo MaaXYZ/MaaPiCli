@@ -121,6 +121,7 @@ void test_win32_bind_later()
     std::filesystem::create_directories(root);
     std::ofstream(root / "interface.json") << R"json({
         "interface_version": 2,
+        "welcome": ["First announcement", "Second announcement"],
         "controller": [{"name":"win","type":"Win32","win32":{"window_regex":"^MaaPiCliMissingWindowForColdStartTest$"}}],
         "resource": [{"name":"default","path":["resource"]}],
         "task": [{"name":"start","entry":"Start","default_check":true}]
@@ -129,11 +130,22 @@ void test_win32_bind_later()
         StreamRedirector streams("2\n8\n");
         Interactor interactor(user);
         require(interactor.load(root) && interactor.interact(), "a Win32 project can be configured before its window appears");
-        require(streams.output().str().find("Start without a window") != std::string::npos, "the CLI should offer deferred binding");
+        const auto output = streams.output().str();
+        const auto first = output.find("First announcement");
+        const auto second = output.find("Second announcement");
+        require(
+            first < second && second < output.find("Start without a window"),
+            "announcements should appear in order before first-time target selection");
+        require(
+            output.find("First announcement", first + 1) == std::string::npos,
+            "saving the initial configuration should not repeat the announcement");
     }
     Configurator configurator;
     require(configurator.load(root, user) && configurator.check_configuration(), "the saved Win32 configuration should reload");
     require(configurator.configuration().win32.bind_later, "the explicit binding choice should survive restart");
+    require(
+        configurator.configuration().last_resolved_welcome == std::vector<std::string> { "First announcement", "Second announcement" },
+        "successful setup should persist the first-run announcements");
     const auto runtime = configurator.generate_runtime();
     const auto* win32 = runtime ? std::get_if<RuntimeParam::Win32Param>(&runtime->controller_param) : nullptr;
     require(win32 && !win32->hwnd, "a deferred controller must connect without a window");
