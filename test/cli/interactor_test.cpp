@@ -105,8 +105,10 @@ void test_custom_controller()
     require(loaded && configurator.check_configuration(), "the saved Custom controller should reload");
     const auto runtime = configurator.generate_runtime();
     const auto* custom = runtime ? std::get_if<RuntimeParam::CustomParam>(&runtime->controller_param) : nullptr;
+    const auto library = custom ? MaaNS::path(custom->library) : std::filesystem::path { };
     require(
-        custom && MaaNS::path(custom->library) == project_dir / "controllers" / "device.so",
+        library.is_absolute()
+            && std::filesystem::weakly_canonical(library) == std::filesystem::weakly_canonical(project_dir / "controllers" / "device.so"),
         "the library must resolve against the loaded interface even after cwd changes");
     const auto options = custom ? json::parse(custom->config) : std::nullopt;
     require(options && options->get("port", std::string()) == "串口", "the factory should receive UTF-8 JSON configuration");
