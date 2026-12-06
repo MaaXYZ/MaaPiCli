@@ -52,10 +52,10 @@ static constexpr bool kLinuxSupported = true;
 static constexpr bool kLinuxSupported = false;
 #endif
 
-std::string normalize_linux_screencap_method(const std::string& method)
+bool needs_wayland_socket(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::LinuxConfig& config)
 {
-    static const std::unordered_set<std::string> known_methods = { "Wlr", "PipeWire" };
-    return method.empty() || !known_methods.contains(method) ? "Wlr" : method;
+    return config.screencap.empty() || config.screencap == "Wlr" || config.screencap == "ExtImage" || config.screencap == "Weston"
+           || config.input.empty() || config.input == "Wlr";
 }
 
 std::string normalize_linux_input_method(const std::string& method)
@@ -385,6 +385,11 @@ void Interactor::print_config()
     std::cout << "\t" << MAA_NS::utf8_to_crt(config_.configuration().controller.name) << "\n";
 
     switch (config_.configuration().controller.type) {
+    case InterfaceData::Controller::Type::Custom:
+        if (const auto* controller = find_current_controller(); controller && controller->custom) {
+            std::cout << MAA_NS::utf8_to_crt(std::format("\t\tLibrary: {}\n", MaaPiCliTerminal::sanitize(controller->custom->library)));
+        }
+        break;
     case InterfaceData::Controller::Type::Adb:
         std::cout << MAA_NS::utf8_to_crt(
             std::format("\t\t{}\n\t\t{}\n", config_.configuration().adb.adb_path, config_.configuration().adb.address));
@@ -395,7 +400,10 @@ void Interactor::print_config()
             std::format("\t\tUDID: {}\n\t\tScreencap: {}\n", ios.udid.empty() ? "(not configured)" : ios.udid, ios.screencap));
     } break;
     case InterfaceData::Controller::Type::Win32:
-        if (config_.configuration().win32.hwnd) {
+        if (config_.configuration().win32.bind_later) {
+            std::cout << "\t\tBind target in the pipeline\n";
+        }
+        else if (config_.configuration().win32.hwnd) {
             std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n", format_win32_config(config_.configuration().win32)));
         }
         break;
@@ -751,6 +759,8 @@ bool Interactor::select_controller()
     config_.configuration().controller.type = controller.type;
 
     switch (controller.type) {
+    case InterfaceData::Controller::Type::Custom:
+        return true;
     case InterfaceData::Controller::Type::Adb:
         config_.configuration().controller.type = InterfaceData::Controller::Type::Adb;
         return select_adb();
@@ -758,7 +768,7 @@ bool Interactor::select_controller()
         return select_ios(controller.ios);
     case InterfaceData::Controller::Type::Win32:
         config_.configuration().controller.type = InterfaceData::Controller::Type::Win32;
-        return select_win32_hwnd(controller.win32);
+        return select_win32_hwnd(controller.win32, true);
     case InterfaceData::Controller::Type::MacOS:
         config_.configuration().controller.type = InterfaceData::Controller::Type::MacOS;
         return select_macos(controller.macos);
@@ -1107,9 +1117,24 @@ std::string Interactor::format_gamepad_config(const MAA_PROJECT_INTERFACE_NS::Co
         type_str);
 }
 
-bool Interactor::select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Win32Config& win32_config)
+bool Interactor::select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Win32Config& win32_config, bool configuring)
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
+
+    if (configuring) {
+        std::cout << "### Select Win32 target ###\n\n"
+                     "\t1. Select a matching window\n"
+                     "\t2. Start without a window (bind target in the pipeline)\n";
+        const auto choice = input(2, "Choose target", config_.configuration().win32.bind_later ? 2 : 1);
+        if (!choice) {
+            input_aborted_ = true;
+            return false;
+        }
+        if (*choice == 2) {
+            config_.configuration().win32 = { .bind_later = true };
+            return true;
+        }
+    }
 
     auto list_handle = MaaToolkitDesktopWindowListCreate();
     OnScopeLeave([&]() { MaaToolkitDesktopWindowListDestroy(list_handle); });
@@ -1386,15 +1411,10 @@ bool Interactor::select_linux(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Con
 
     auto& lnx = config_.configuration().lnx;
 
-    const std::string screencap = normalize_linux_screencap_method(linux_config.screencap);
     const std::string input = normalize_linux_input_method(linux_config.input);
 
-    if (screencap == "Wlr" || input == "Wlr") {
-        if (lnx.wlr_socket_path.empty()) {
-            if (!select_wlroots()) {
-                return false;
-            }
-        }
+    if (needs_wayland_socket(linux_config) && lnx.wlr_socket_path.empty() && linux_config.wlr_socket_path.empty() && !select_wlroots()) {
+        return false;
     }
 
     if (input == "Libei") {
@@ -2686,7 +2706,7 @@ bool Interactor::check_validity()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
 
-    if (config_.configuration().controller.type == InterfaceData::Controller::Type::Win32
+    if (config_.configuration().controller.type == InterfaceData::Controller::Type::Win32 && !config_.configuration().win32.bind_later
         && config_.configuration().win32.hwnd == nullptr) {
         auto& name = config_.configuration().controller.name;
         auto controller_iter = std::ranges::find(config_.interface_data().controller, name, std::mem_fn(&InterfaceData::Controller::name));
@@ -2696,7 +2716,7 @@ bool Interactor::check_validity()
             return false;
         }
 
-        return select_win32_hwnd(controller_iter->win32);
+        return select_win32_hwnd(controller_iter->win32, false);
     }
 
     if (config_.configuration().controller.type == InterfaceData::Controller::Type::MacOS) {
@@ -2720,9 +2740,9 @@ bool Interactor::check_validity()
 
         const auto& lnx = config_.configuration().lnx;
         const auto& controller_lnx = controller->lnx;
-        const std::string screencap = normalize_linux_screencap_method(controller_lnx.screencap);
         const std::string input = normalize_linux_input_method(controller_lnx.input);
-        const bool needs_wlr_socket = lnx.wlr_socket_path.empty() && (screencap == "Wlr" || input == "Wlr");
+        const bool needs_wlr_socket =
+            lnx.wlr_socket_path.empty() && controller_lnx.wlr_socket_path.empty() && needs_wayland_socket(controller_lnx);
         const bool needs_eis_socket = lnx.eis_socket_path.empty() && input == "Libei";
         const bool needs_uinput_dimensions = input == "UInput" && (lnx.uinput_screen_width <= 0 || lnx.uinput_screen_height <= 0);
         if (needs_wlr_socket || needs_eis_socket || needs_uinput_dimensions) {

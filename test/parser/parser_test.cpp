@@ -456,6 +456,27 @@ int main()
         }
     }
 
+    {
+        auto project = json::parse(R"({"interface_version":2,"controller":[{"name":"device","type":"Custom"}],"resource":[]})").value();
+        auto& controller = project["controller"][0];
+        require(!Parser::parse_interface(project), "Custom controllers require a custom declaration");
+        for (const auto& invalid : {
+                 R"({})",
+                 R"({"library":""})",
+                 R"({"library":"/outside/library"})",
+                 R"({"library":"device.so\u0000ignored"})",
+                 R"({"library":"device.so","config":[]})",
+             }) {
+            controller["custom"] = json::parse(invalid).value();
+            require(!Parser::parse_interface(project), "Custom controllers require a relative library path and an object config");
+        }
+        controller["custom"] = json::object { { "library", "controllers/device.so" } };
+        const auto parsed = Parser::parse_interface(project);
+        require(
+            parsed && parsed->controller.front().custom && parsed->controller.front().custom->config.empty(),
+            "omitted Custom controller config should default to an empty object");
+    }
+
     auto zero_max_json = json::parse(
         R"json({
             "interface_version": 2,

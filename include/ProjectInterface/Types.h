@@ -21,6 +21,14 @@ struct InterfaceData
 
     struct Controller
     {
+        struct CustomConfig
+        {
+            std::string library;
+            json::object config;
+
+            MEO_JSONIZATION(library, MEO_OPT config);
+        };
+
         struct IOSConfig
         {
             std::string udid;
@@ -75,8 +83,9 @@ struct InterfaceData
             std::string input;
             bool use_win32_vk_code = false;
             std::string pipewire_source = "Gamescope";
+            std::string wlr_socket_path;
 
-            MEO_JSONIZATION(MEO_OPT screencap, MEO_OPT input, MEO_OPT use_win32_vk_code, MEO_OPT pipewire_source);
+            MEO_JSONIZATION(MEO_OPT screencap, MEO_OPT input, MEO_OPT use_win32_vk_code, MEO_OPT pipewire_source, MEO_OPT wlr_socket_path);
         };
 
         enum class Type
@@ -89,6 +98,7 @@ struct InterfaceData
             PlayCover,
             Gamepad,
             Linux,
+            Custom,
         };
 
         std::string name;
@@ -117,6 +127,7 @@ struct InterfaceData
         PlayCoverConfig playcover;
         GamepadConfig gamepad;
         LinuxConfig lnx;
+        std::optional<CustomConfig> custom;
 
         MEO_JSONIZATION(
             name,
@@ -135,7 +146,8 @@ struct InterfaceData
             MEO_OPT macos,
             MEO_OPT playcover,
             MEO_OPT gamepad,
-            MEO_OPT MEO_KEY("linux") lnx);
+            MEO_OPT MEO_KEY("linux") lnx,
+            MEO_OPT custom);
     };
 
     struct Resource
@@ -455,11 +467,11 @@ struct Configuration
         std::wstring class_name;
         std::wstring window_name;
 
-        int _placeholder = 0;
+        bool bind_later = false;
 
         bool operator==(const Win32Config&) const = default;
 
-        MEO_JSONIZATION(MEO_OPT _placeholder);
+        MEO_JSONIZATION(MEO_OPT bind_later);
     };
 
     struct MacOSConfig
@@ -618,6 +630,12 @@ struct RuntimeParam
         std::string agent_path;
     };
 
+    struct CustomParam
+    {
+        std::string library;
+        std::string config;
+    };
+
     struct IOSParam
     {
         std::string udid;
@@ -690,7 +708,8 @@ struct RuntimeParam
         std::filesystem::path cwd;
     };
 
-    std::variant<std::monostate, AdbParam, IOSParam, Win32Param, MacOSParam, PlayCoverParam, GamepadParam, LinuxParam> controller_param;
+    std::variant<std::monostate, AdbParam, IOSParam, Win32Param, MacOSParam, PlayCoverParam, GamepadParam, LinuxParam, CustomParam>
+        controller_param;
     std::vector<std::filesystem::path> resource_path;
     size_t primary_resource_count = 0; // resource.path 加载数量，加载完成后、附加资源前校验 hash
     std::string resource_hash;

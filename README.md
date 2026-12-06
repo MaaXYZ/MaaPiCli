@@ -91,7 +91,7 @@ ctest --test-dir build -C RelWithDebInfo --output-on-failure
 
 包含尚未支持字段的配置通常仍可被解析并加载其既有功能；具体支持情况见上表。
 
-`hotkey` 使用文本输入（如 `Ctrl+Alt+F1`），不直接捕获物理按键事件。配置与预设保存人类可读的组合键字符串，前置任务也接收字符串；生成任务的 `pipeline_override` 时，按当前控制器转换为整数键码：Win32/Gamepad 使用 Win32 VK，Linux 默认使用 evdev（启用 `use_win32_vk_code` 时使用 VK），Adb/IOS 使用 Android 键码，MacOS/PlayCover 使用 macOS 虚拟键码。支持 `{名称}`、`{名称}.primary`、`{名称}.modifier1`、`{名称}.modifier2`；组合最多包含两个修饰键。非法预设和无法解析的自动默认值会被拒绝；运行时无法解析组合或缺少覆盖模板引用的修饰键时，阻止生成任务。仅支持客户端键码表收录的按键，不支持任意键名。
+`hotkey` 使用文本输入（如 `Ctrl+Alt+F1`），不直接捕获物理按键事件。配置与预设保存人类可读的组合键字符串，前置任务也接收字符串；生成任务的 `pipeline_override` 时，按当前控制器转换为整数键码：Win32/Gamepad/Custom 使用 Win32 VK，Linux 默认使用 evdev（启用 `use_win32_vk_code` 时使用 VK），Adb/IOS 使用 Android 键码，MacOS/PlayCover 使用 macOS 虚拟键码。支持 `{名称}`、`{名称}.primary`、`{名称}.modifier1`、`{名称}.modifier2`；组合最多包含两个修饰键。非法预设和无法解析的自动默认值会被拒绝；运行时无法解析组合或缺少覆盖模板引用的修饰键时，阻止生成任务。仅支持客户端键码表收录的按键，不支持任意键名。
 
 focus 支持字符串模板及对象模板的 `content` / `display`，并从通知详情替换占位符。消息中的换行和制表符会保留，终端控制序列会被移除。`log` 写入带 `[focus:log]` 标签的运行日志；其他渠道写入带 `[focus:渠道]` 标签的控制台消息。`modal` 同样降级为输出，不能阻塞流水线；`trace` 不产生遥测上报。
 
@@ -100,6 +100,12 @@ focus 支持字符串模板及对象模板的 `content` / `display`，并从通�
 MaaFramework 支持 WebGPU 推理后端；官方依赖包不再提供 CoreML。MaaPiCli 使用框架默认的 `Auto` 后端选择：依次尝试 DirectML、WebGPU，最后回退 CPU。该顺序在 Windows 上同样适用。官方 MaaDeps Windows x86_64 / aarch64 依赖包编译启用了 DirectML 和 WebGPU；使用这些包时，`Auto` 优先选择 DirectML。macOS 和 Linux 可使用 WebGPU。
 
 部署时请保留发行包中的 ONNX Runtime、WebGPU Dawn 及其他运行库。显式选择推理后端或设备的 CLI 配置目前尚未提供。
+
+## 自定义控制器
+
+项目可在 `interface.json` 中声明 `{"name":"Device","type":"Custom","custom":{"library":"controllers/libdevice.so","config":{"port":"/dev/ttyUSB0"}}}`。
+将 `library` 写为相对于入口 `interface.json` 的动态库路径，并随包提供与宿主平台及架构匹配的文件。可省略 `config`，此时动态库收到空 JSON 对象。
+选择控制器和预览配置只读取声明；运行任务时，MaaPiCli 加载选定项目的动态库，以当前进程的权限执行其代码。请仅运行来源可信的项目。
 
 ## Linux 控制器
 
@@ -110,12 +116,20 @@ CLI 可组合以下 Linux 截图和输入方式：
 | 能力 | 配置值 | 说明 |
 |------|--------|------|
 | 截图 | `Wlr` | 需要 Wayland socket 与合成器的 `wlr-screencopy-unstable-v1` 支持 |
+| 截图 | `ExtImage` | 使用 Wayland 合成器的 `ext-image-copy-capture-v1` 协议 |
+| 截图 | `Weston` | 使用 Weston 的 `weston_capture_v1` 协议，需要合成器授权抓取输出 |
 | 截图 | `PipeWire` | `pipewire_source: Gamescope` 自动发现 gamescope 节点；`Portal` 通过 xdg-desktop-portal 打开 ScreenCast 流 |
 | 输入 | `Wlr` | 需要 wlroots 虚拟键盘和虚拟指针协议，会提示输入 Wayland socket |
 | 输入 | `UInput` | 需要访问 `/dev/uinput`，会提示输入绝对坐标范围的宽度和高度 |
 | 输入 | `Libei` | 需要 EIS socket，会提示输入其路径；文本输入需要系统 libei 支持文本输入 |
 
+对需要 Wayland socket 的截图或输入方式，可在 `controller.linux.wlr_socket_path` 提供项目默认值，或在配置控制器时发现或输入路径。选择 Weston 时，CLI 将该路径作为 `weston_socket_path` 传给框架。
+
 `controller.linux.use_win32_vk_code` 可把 Win32 Virtual-Key 键码转换为 Linux evdev 键码。Linux 运行环境仍需按 MaaFramework 文档准备 Wayland、PipeWire、Portal、libei 或 uinput 相关权限和服务。
+
+## Win32 冷启动
+
+配置 Win32 控制器时，选择 `Start without a window` 可保存延迟绑定设置。此后 `-d` 可在窗口出现前连接，流水线可先执行 `StartApp`，再用 `BindTarget` 选择窗口。若在项目中指定了截图方式，请选择支持目标窗口或桌面的方式。
 
 ## macOS 控制器
 

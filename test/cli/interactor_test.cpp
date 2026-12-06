@@ -74,6 +74,123 @@ private:
     std::stringstream output_stream_;
 };
 
+void test_custom_controller()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root_dir = unique_temp_directory();
+    const auto project_dir = root_dir / "project";
+    const auto user_dir = root_dir / "user";
+    std::filesystem::create_directories(project_dir);
+    std::ofstream(project_dir / "interface.json") << R"({
+        "interface_version": 2,
+        "controller": [{"name":"device","type":"Custom","custom":{"library":"controllers/device.so","config":{"port":"串口"}}}],
+        "resource": [{"name":"default","path":["resource"]}],
+        "task": [{"name":"run","entry":"Run","default_check":true}]
+    })";
+    {
+        StreamRedirector redirector("8\n");
+        Interactor interactor(user_dir);
+        require(
+            interactor.load(project_dir) && interactor.interact(),
+            "a Custom controller should be selectable without loading its library");
+        require(
+            redirector.output().str().find("controllers/device.so") != std::string::npos,
+            "the preview should show the selected library");
+    }
+    const auto original_cwd = std::filesystem::current_path();
+    std::filesystem::current_path(root_dir);
+    Configurator configurator;
+    const bool loaded = configurator.load("project", user_dir);
+    std::filesystem::current_path(original_cwd);
+    require(loaded && configurator.check_configuration(), "the saved Custom controller should reload");
+    const auto runtime = configurator.generate_runtime();
+    const auto* custom = runtime ? std::get_if<RuntimeParam::CustomParam>(&runtime->controller_param) : nullptr;
+    require(
+        custom && MaaNS::path(custom->library) == project_dir / "controllers" / "device.so",
+        "the library must resolve against the loaded interface even after cwd changes");
+    const auto options = custom ? json::parse(custom->config) : std::nullopt;
+    require(options && options->get("port", std::string()) == "串口", "the factory should receive UTF-8 JSON configuration");
+    std::filesystem::remove_all(root_dir);
+}
+
+void test_win32_bind_later()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    const auto user = root / "user";
+    std::filesystem::create_directories(root);
+    std::ofstream(root / "interface.json") << R"json({
+        "interface_version": 2,
+        "controller": [{"name":"win","type":"Win32","win32":{"window_regex":"^MaaPiCliMissingWindowForColdStartTest$"}}],
+        "resource": [{"name":"default","path":["resource"]}],
+        "task": [{"name":"start","entry":"Start","default_check":true}]
+    })json";
+    {
+        StreamRedirector streams("2\n8\n");
+        Interactor interactor(user);
+        require(interactor.load(root) && interactor.interact(), "a Win32 project can be configured before its window appears");
+        require(streams.output().str().find("Start without a window") != std::string::npos, "the CLI should offer deferred binding");
+    }
+    Configurator configurator;
+    require(configurator.load(root, user) && configurator.check_configuration(), "the saved Win32 configuration should reload");
+    require(configurator.configuration().win32.bind_later, "the explicit binding choice should survive restart");
+    const auto runtime = configurator.generate_runtime();
+    const auto* win32 = runtime ? std::get_if<RuntimeParam::Win32Param>(&runtime->controller_param) : nullptr;
+    require(win32 && !win32->hwnd, "a deferred controller must connect without a window");
+    require(
+        win32 && (win32->screencap & MaaWin32ScreencapMethod_DXGI_DesktopDup)
+            && (win32->screencap & MaaWin32ScreencapMethod_DXGI_DesktopDup_Window),
+        "deferred default capture should work before and after binding a window");
+    int target = 0;
+    configurator.configuration().win32.bind_later = false;
+    configurator.configuration().win32.hwnd = &target;
+    require(configurator.save(user) && configurator.save(user), "saving a selected window should succeed");
+    const auto attached = configurator.generate_runtime();
+    require(
+        attached && std::get<RuntimeParam::Win32Param>(attached->controller_param).hwnd == &target,
+        "saving should preserve the live HWND in memory");
+    Configurator restarted;
+    require(
+        restarted.load(root, user) && !restarted.configuration().win32.bind_later && !restarted.configuration().win32.hwnd,
+        "a fresh process should reselect the window");
+    std::filesystem::remove_all(root);
+}
+
+void test_linux_capture_methods()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    std::filesystem::create_directories(root);
+    const auto user = root / "user";
+    const std::pair<const char*, MaaLinuxScreencapMethod> methods[] = {
+        { "ExtImage", MaaLinuxScreencapMethod_ExtImage },
+        { "Weston", MaaLinuxScreencapMethod_Weston },
+    };
+    for (const auto& [name, method] : methods) {
+        std::ofstream(root / "interface.json") << R"({"interface_version":2,
+            "controller":[{"name":"device","type":"Linux","linux":{"screencap":")"
+                                               << name << R"(","input":"UInput","wlr_socket_path":"wayland-1"}}],
+            "resource":[{"name":"default","path":["resource"]}],"task":[{"name":"run","entry":"Run"}]})";
+        Configurator configurator;
+        require(configurator.load(root, user), "the new Linux capture method should parse");
+        auto& config = configurator.configuration();
+        config.controller.name = "device";
+        config.resource = "default";
+        config.task.emplace_back().name = "run";
+        const auto runtime = configurator.generate_runtime();
+        const auto* lnx = runtime ? std::get_if<RuntimeParam::LinuxParam>(&runtime->controller_param) : nullptr;
+        require(
+            lnx && lnx->screencap == method && lnx->wlr_socket_path == "wayland-1",
+            "the runtime should use the declared capture method and socket");
+        config.lnx.wlr_socket_path = "wayland-2";
+        const auto overridden = configurator.generate_runtime();
+        require(
+            overridden && std::get<RuntimeParam::LinuxParam>(overridden->controller_param).wlr_socket_path == "wayland-2",
+            "the selected socket overrides the project default");
+    }
+    std::filesystem::remove_all(root);
+}
+
 void test_preset_controller_filter(const std::filesystem::path& fixture_dir)
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
@@ -211,7 +328,7 @@ void test_path_inputs_and_agent_environment(const std::filesystem::path& fixture
             require(
                 directory_path.is_absolute() && std::filesystem::equivalent(directory_path, user_dir),
                 "each agent should receive the absolute user directory captured at load, independent of its resource cwd");
-            require(agent.env_vars.at("PI_INTERFACE_VERSION") == "v2.11.0", "agents should receive the updated PI capability version");
+            require(agent.env_vars.at("PI_INTERFACE_VERSION") == "v2.12.0", "agents should receive the updated PI capability version");
         }
     }
     std::filesystem::remove_all(user_dir.parent_path());
@@ -463,7 +580,6 @@ bool remove_configuration_acl(const std::filesystem::path& path)
     return ::removexattr(path.c_str(), kPosixAclXattr) == 0;
 }
 #endif
-
 }
 
 int main(int argc, char** argv)
@@ -475,6 +591,9 @@ int main(int argc, char** argv)
     }
 
     const std::filesystem::path fixture_dir = MAAPICLI_TEST_FIXTURE_DIR;
+    test_custom_controller();
+    test_win32_bind_later();
+    test_linux_capture_methods();
     test_preset_controller_filter(fixture_dir.parent_path() / "pi_extensions");
     test_path_inputs_and_agent_environment(fixture_dir.parent_path() / "pi_extensions");
     test_text_content_path_boundaries();

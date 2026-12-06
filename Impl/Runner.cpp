@@ -488,8 +488,13 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
         { "use_win32_vk_code", raw.use_win32_vk_code },
     };
 
-    if (raw.screencap == MaaLinuxScreencapMethod_Wlr || raw.input == MaaLinuxInputMethod_Wlr) {
+    if (raw.screencap == MaaLinuxScreencapMethod_Wlr || raw.screencap == MaaLinuxScreencapMethod_ExtImage
+        || raw.input == MaaLinuxInputMethod_Wlr) {
         obj["wlr_socket_path"] = raw.wlr_socket_path;
+    }
+
+    if (raw.screencap == MaaLinuxScreencapMethod_Weston) {
+        obj["weston_socket_path"] = raw.wlr_socket_path;
     }
 
     if (raw.screencap == MaaLinuxScreencapMethod_PipeWire) {
@@ -565,6 +570,9 @@ bool Runner::run(const RuntimeParam& param)
             adb_param.input,
             adb_param.config.c_str(),
             adb_param.agent_path.c_str());
+    }
+    else if (const auto* custom = std::get_if<RuntimeParam::CustomParam>(&param.controller_param)) {
+        controller_handle = MaaCustomControllerCreateFromLibrary(custom->library.c_str(), custom->config.c_str());
     }
     else if (const auto* p_ios_param = std::get_if<RuntimeParam::IOSParam>(&param.controller_param)) {
         controller_handle =
@@ -664,20 +672,26 @@ bool Runner::run(const RuntimeParam& param)
     const auto primary_count = std::min(param.primary_resource_count, param.resource_path.size());
     const auto primary_end = param.resource_path.begin() + static_cast<std::ptrdiff_t>(primary_count);
 
-    auto post_resources = [resource_handle](const auto& paths) {
-        MaaId rid = 0;
+    auto load_resources = [resource_handle](const auto& paths) {
         for (const auto& path : paths) {
-            rid = MaaResourcePostBundle(resource_handle, MaaNS::path_to_utf8_string(path).c_str());
-        }
-        return rid;
-    };
-
-    MaaId rid = post_resources(std::ranges::subrange(param.resource_path.begin(), primary_end));
-    if (rid != 0) {
-        if (MaaStatus_Failed == MaaResourceWait(resource_handle, rid)) {
-            LogError << "Failed to load resource";
+            const MaaResId id = MaaResourcePostBundle(resource_handle, MaaNS::path_to_utf8_string(path).c_str());
+            if (id != MaaInvalidId && MaaResourceWait(resource_handle, id) == MaaStatus_Succeeded) {
+                continue;
+            }
+            LogError << "Failed to load resource" << VAR(path);
+            if (auto* detail = MaaStringBufferCreate()) {
+                if (MaaResourceGetLoadDetail(resource_handle, id, detail)) {
+                    LogError << MaaStringBufferGet(detail);
+                }
+                MaaStringBufferDestroy(detail);
+            }
             return false;
         }
+        return true;
+    };
+
+    if (!load_resources(std::ranges::subrange(param.resource_path.begin(), primary_end))) {
+        return false;
     }
 
     // PI v2.6.0: 校验值基于 resource.path，必须在 attach_resource_path 之前获取。
@@ -704,22 +718,15 @@ bool Runner::run(const RuntimeParam& param)
         }
     }
 
-    rid = post_resources(std::ranges::subrange(primary_end, param.resource_path.end()));
-    if (rid != 0 && MaaStatus_Failed == MaaResourceWait(resource_handle, rid)) {
-        LogError << "Failed to load resource";
+    if (!load_resources(std::ranges::subrange(primary_end, param.resource_path.end()))) {
         return false;
     }
 
     MaaTaskerBindController(tasker_handle, controller_handle);
     MaaTaskerBindResource(tasker_handle, resource_handle);
 
-    if (MaaStatus_Failed == MaaControllerWait(controller_handle, cid)) {
+    if (MaaControllerWait(controller_handle, cid) != MaaStatus_Succeeded) {
         LogError << "Failed to connect controller";
-        return false;
-    }
-
-    if (MaaStatus_Failed == MaaResourceWait(resource_handle, rid)) {
-        LogError << "Failed to load resource";
         return false;
     }
 
@@ -763,20 +770,25 @@ bool Runner::run(const RuntimeParam& param)
         agents.emplace_back(agent);
     }
 
-    bool task_post_failed = false;
-    MaaId tid = 0;
+    bool all_succeeded = true;
+    std::vector<MaaTaskId> task_ids;
     for (const auto& task : param.task) {
         const std::string pipeline_override = task.pipeline_override.dumps();
-        tid = MaaTaskerPostTask(tasker_handle, task.entry.c_str(), pipeline_override.c_str());
+        const auto tid = MaaTaskerPostTask(tasker_handle, task.entry.c_str(), pipeline_override.c_str());
         if (tid == MaaInvalidId) {
             LogError << "Failed to post task" << VAR(task.name) << VAR(task.entry);
-            task_post_failed = true;
+            all_succeeded = false;
             break;
         }
+        task_ids.emplace_back(tid);
     }
 
-    if (!task_post_failed) {
-        MaaTaskerWait(tasker_handle, tid);
+    for (size_t i = 0; i < task_ids.size(); ++i) {
+        const auto status = MaaTaskerWait(tasker_handle, task_ids[i]);
+        if (status != MaaStatus_Succeeded) {
+            LogError << (status == MaaStatus_Cancelled ? "Task cancelled" : "Task failed") << VAR(param.task[i].name) << VAR(status);
+            all_succeeded = false;
+        }
     }
 
     for (auto* agent : agents) {
@@ -784,7 +796,7 @@ bool Runner::run(const RuntimeParam& param)
         MaaAgentClientDestroy(agent);
     }
 
-    return !task_post_failed;
+    return all_succeeded;
 }
 
 bool Runner::run_pretasks(const std::vector<RuntimeParam::Pretask>& pretasks)

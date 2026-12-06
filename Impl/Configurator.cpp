@@ -367,6 +367,8 @@ MaaLinuxScreencapMethod parse_linux_screencap_method(const std::string& method)
 {
     static const std::unordered_map<std::string, MaaLinuxScreencapMethod> mapping = {
         { "Wlr", MaaLinuxScreencapMethod_Wlr },
+        { "ExtImage", MaaLinuxScreencapMethod_ExtImage },
+        { "Weston", MaaLinuxScreencapMethod_Weston },
         { "PipeWire", MaaLinuxScreencapMethod_PipeWire },
     };
 
@@ -1490,7 +1492,15 @@ void merge_local_changes(const Configuration& baseline, const Configuration& loc
             persisted.ios.config[key] = value;
         }
     }
-    merge_field(&Configuration::win32);
+    if (local.win32.bind_later != baseline.win32.bind_later) {
+        persisted.win32.bind_later = local.win32.bind_later;
+    }
+    if (persisted.controller.name == local.controller.name && !persisted.win32.bind_later && !local.win32.bind_later) {
+        // HWNDs are process-local. Keep the selected window across saves in this session.
+        persisted.win32.hwnd = local.win32.hwnd;
+        persisted.win32.class_name = local.win32.class_name;
+        persisted.win32.window_name = local.win32.window_name;
+    }
     merge_field(&Configuration::macos);
     merge_field(&Configuration::playcover);
     merge_field(&Configuration::gamepad);
@@ -1513,7 +1523,13 @@ bool Configurator::load(const std::filesystem::path& resource_dir, const std::fi
 {
     LogFunc << VAR(resource_dir) << VAR(user_dir);
 
-    auto data_opt = Parser::parse_interface(resource_dir / kInterfaceFilename);
+    std::error_code error;
+    const auto project_dir = std::filesystem::absolute(resource_dir.empty() ? "." : resource_dir, error);
+    if (error) {
+        LogError << "Failed to resolve project directory" << VAR(resource_dir) << VAR(error.message());
+        return false;
+    }
+    auto data_opt = Parser::parse_interface(project_dir / kInterfaceFilename);
     if (!data_opt) {
         LogError << "Failed to parse interface.json";
         return false;
@@ -1524,7 +1540,6 @@ bool Configurator::load(const std::filesystem::path& resource_dir, const std::fi
         return false;
     }
 
-    std::error_code error;
     user_dir_ = std::filesystem::absolute(user_dir, error);
     if (error) {
         LogError << "Failed to resolve user data directory" << VAR(user_dir) << VAR(error.message());
@@ -1543,7 +1558,7 @@ bool Configurator::load(const std::filesystem::path& resource_dir, const std::fi
         first_time_use_ = true;
     }
 
-    resource_dir_ = resource_dir;
+    resource_dir_ = project_dir;
     loaded_config_ = config_;
 
     // 加载翻译文件
@@ -1750,6 +1765,14 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
         runtime.controller_param = std::move(adb);
     } break;
 
+    case InterfaceData::Controller::Type::Custom: {
+        const auto& custom = controller.custom.value();
+        runtime.controller_param = RuntimeParam::CustomParam {
+            MaaNS::path_to_utf8_string(resource_dir_ / MaaNS::path(custom.library)),
+            custom.config.dumps(),
+        };
+    } break;
+
     case InterfaceData::Controller::Type::IOS: {
         RuntimeParam::IOSParam ios;
         ios.udid = config_.ios.udid.empty() ? controller.ios.udid : config_.ios.udid;
@@ -1793,7 +1816,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     case InterfaceData::Controller::Type::Win32: {
         RuntimeParam::Win32Param win32;
 
-        win32.hwnd = config_.win32.hwnd;
+        win32.hwnd = config_.win32.bind_later ? nullptr : config_.win32.hwnd;
 
         // v2: parse from config, use default if not specified or invalid
         if (!controller.win32.screencap.empty()) {
@@ -1801,6 +1824,9 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
         }
         if (win32.screencap == MaaWin32ScreencapMethod_None) {
             win32.screencap = MaaWin32ScreencapMethod_DXGI_DesktopDup;
+            if (config_.win32.bind_later) {
+                win32.screencap |= MaaWin32ScreencapMethod_DXGI_DesktopDup_Window;
+            }
         }
 
         if (!controller.win32.mouse.empty()) {
@@ -1894,7 +1920,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
             lnx.input = MaaLinuxInputMethod_Wlr;
         }
 
-        lnx.wlr_socket_path = config_.lnx.wlr_socket_path;
+        lnx.wlr_socket_path = config_.lnx.wlr_socket_path.empty() ? controller.lnx.wlr_socket_path : config_.lnx.wlr_socket_path;
         lnx.uinput_screen_width = config_.lnx.uinput_screen_width;
         lnx.uinput_screen_height = config_.lnx.uinput_screen_height;
         lnx.eis_socket_path = config_.lnx.eis_socket_path;
@@ -1971,7 +1997,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     // v2.5.0: prepare PI_* env vars
     std::unordered_map<std::string, std::string> pi_env;
-    pi_env["PI_INTERFACE_VERSION"] = "v2.11.0";
+    pi_env["PI_INTERFACE_VERSION"] = "v2.12.0";
     pi_env["PI_CLIENT_NAME"] = "MaaPiCli";
 #ifndef MAA_PI_CLI_VERSION
 #define MAA_PI_CLI_VERSION "unknown"
@@ -1987,6 +2013,9 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     // PI_CONTROLLER: serialize selected controller with i18n resolved
     {
         json::value ctrl_json = controller.to_json();
+        if (!controller.custom) {
+            ctrl_json.erase("custom");
+        }
         if (ctrl_json.contains("label")) {
             ctrl_json["label"] = translate(controller.label);
         }
