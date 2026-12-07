@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="74" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="74" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="82" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="82" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1a7c2951dd93af25dcc2b97f03aad5e3f0" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -30,7 +30,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="75" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="75" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="83" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="83" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1a67736bd5b8684b3d798d8ebc68a42adc" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -45,7 +45,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="76" column="18" bodyfile="include/ProjectInterface/Types.h" bodystart="76" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="84" column="18" bodyfile="include/ProjectInterface/Types.h" bodystart="84" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1af6a698b8a49016f4bf65e6e2bf9b68df" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -60,7 +60,21 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="77" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="77" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="85" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="85" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1ac9739a8fe658b7dfb0f61a48cfd2c8ec" prot="public" static="no" mutable="no">
+        <type>std::string</type>
+        <definition>std::string MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig::wlr_socket_path</definition>
+        <argsstring></argsstring>
+        <name>wlr_socket_path</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig::wlr_socket_path</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="86" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="86" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -75,6 +89,7 @@
           <edgelabel>input</edgelabel>
           <edgelabel>pipewire_source</edgelabel>
           <edgelabel>screencap</edgelabel>
+          <edgelabel>wlr_socket_path</edgelabel>
         </childnode>
       </node>
       <node id="3">
@@ -86,12 +101,13 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="72" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="73" bodyend="80"/>
+    <location file="include/ProjectInterface/Types.h" line="80" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="81" bodyend="89"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1a7c2951dd93af25dcc2b97f03aad5e3f0" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig</scope><name>input</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1af6a698b8a49016f4bf65e6e2bf9b68df" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig</scope><name>pipewire_source</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1a1001afd7efb7bd558d60da62e8daf4c9" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig</scope><name>screencap</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1a67736bd5b8684b3d798d8ebc68a42adc" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig</scope><name>use_win32_vk_code</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1LinuxConfig_1ac9739a8fe658b7dfb0f61a48cfd2c8ec" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::LinuxConfig</scope><name>wlr_socket_path</name></member>
     </listofallmembers>
   </compounddef>
 </doxygen>

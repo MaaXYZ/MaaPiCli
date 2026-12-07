@@ -5,6 +5,7 @@
     <includes refid="Types_8h" local="no">Types.h</includes>
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::AdbParam</innerclass>
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Agent" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::Agent</innerclass>
+    <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1CustomParam" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::CustomParam</innerclass>
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::DisplayConfig</innerclass>
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1GamepadParam" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::GamepadParam</innerclass>
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::IOSParam</innerclass>
@@ -15,9 +16,9 @@
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Task" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::Task</innerclass>
     <innerclass refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param" prot="public">MaaPiCli::ProjectInterfaceNS::RuntimeParam::Win32Param</innerclass>
     <sectiondef kind="public-attrib">
-      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a442fe284a2788af58d166ec8da144fa4" prot="public" static="no" mutable="no">
-        <type>std::variant&lt; std::monostate, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam" kindref="compound">AdbParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam" kindref="compound">IOSParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param" kindref="compound">Win32Param</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1MacOSParam" kindref="compound">MacOSParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1PlayCoverParam" kindref="compound">PlayCoverParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1GamepadParam" kindref="compound">GamepadParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam" kindref="compound">LinuxParam</ref> &gt;</type>
-        <definition>std::variant&lt;std::monostate, AdbParam, IOSParam, Win32Param, MacOSParam, PlayCoverParam, GamepadParam, LinuxParam&gt; MaaPiCli::ProjectInterfaceNS::RuntimeParam::controller_param</definition>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a29735d709ab281fb19f96122498c6bc0" prot="public" static="no" mutable="no">
+        <type>std::variant&lt; std::monostate, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam" kindref="compound">AdbParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam" kindref="compound">IOSParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param" kindref="compound">Win32Param</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1MacOSParam" kindref="compound">MacOSParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1PlayCoverParam" kindref="compound">PlayCoverParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1GamepadParam" kindref="compound">GamepadParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam" kindref="compound">LinuxParam</ref>, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1CustomParam" kindref="compound">CustomParam</ref> &gt;</type>
+        <definition>std::variant&lt;std::monostate, AdbParam, IOSParam, Win32Param, MacOSParam, PlayCoverParam, GamepadParam, LinuxParam, CustomParam&gt; MaaPiCli::ProjectInterfaceNS::RuntimeParam::controller_param</definition>
         <argsstring></argsstring>
         <name>controller_param</name>
         <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::controller_param</qualifiedname>
@@ -27,7 +28,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="693" column="18" bodyfile="include/ProjectInterface/Types.h" bodystart="693" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="712" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="712" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1ac2a3295d06337608d0190081896ba343" prot="public" static="no" mutable="no">
         <type>std::vector&lt; std::filesystem::path &gt;</type>
@@ -41,7 +42,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="694" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="694" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="713" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="713" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a199fc1db60338e2a8df159bc6dd6dbc2" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -56,7 +57,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="695" column="12" bodyfile="include/ProjectInterface/Types.h" bodystart="695" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="714" column="12" bodyfile="include/ProjectInterface/Types.h" bodystart="714" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a83b52eaaea5e85ffbc5d4f52579a3fd2" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -70,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="696" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="696" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="715" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="715" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1afefb81975836aecf16b3999cbadf8f4e" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Task" kindref="compound">Task</ref> &gt;</type>
@@ -84,7 +85,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="698" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="698" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="717" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="717" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a8c8652ec16b160bdc60144e5203425d9" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Pretask" kindref="compound">Pretask</ref> &gt;</type>
@@ -98,7 +99,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="699" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="699" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="718" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="718" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1aef682f5e1d4730e3128841625ec1b8f8" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Agent" kindref="compound">Agent</ref> &gt;</type>
@@ -112,7 +113,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="701" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="701" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="720" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="720" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1abd6c44aca5c37f6c9a19aa5dce9decd4" prot="public" static="no" mutable="no">
         <type><ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig" kindref="compound">DisplayConfig</ref></type>
@@ -126,7 +127,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="702" column="19" bodyfile="include/ProjectInterface/Types.h" bodystart="702" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="721" column="19" bodyfile="include/ProjectInterface/Types.h" bodystart="721" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -234,10 +235,10 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="599" column="1" bodyfile="include/ProjectInterface/Types.h" bodystart="600" bodyend="703"/>
+    <location file="include/ProjectInterface/Types.h" line="611" column="1" bodyfile="include/ProjectInterface/Types.h" bodystart="612" bodyend="722"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1aef682f5e1d4730e3128841625ec1b8f8" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam</scope><name>agent</name></member>
-      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a442fe284a2788af58d166ec8da144fa4" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam</scope><name>controller_param</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a29735d709ab281fb19f96122498c6bc0" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam</scope><name>controller_param</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1abd6c44aca5c37f6c9a19aa5dce9decd4" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam</scope><name>display_config</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a8c8652ec16b160bdc60144e5203425d9" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam</scope><name>pretask</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a199fc1db60338e2a8df159bc6dd6dbc2" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam</scope><name>primary_resource_count</name></member>

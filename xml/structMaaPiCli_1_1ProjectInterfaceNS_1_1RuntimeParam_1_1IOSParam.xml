@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="623" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="623" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="641" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="641" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam_1a4e5165a71fda99221352e06bdbab5aa4" prot="public" static="no" mutable="no">
         <type>MaaIOSConnectionMethod</type>
@@ -31,7 +31,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="624" column="32" bodyfile="include/ProjectInterface/Types.h" bodystart="624" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="642" column="32" bodyfile="include/ProjectInterface/Types.h" bodystart="642" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam_1ab9037ce0d1cb335c5880284049bdd9e3" prot="public" static="no" mutable="no">
         <type>MaaIOSScreencapMethod</type>
@@ -46,7 +46,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="625" column="31" bodyfile="include/ProjectInterface/Types.h" bodystart="625" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="643" column="31" bodyfile="include/ProjectInterface/Types.h" bodystart="643" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam_1a2ffe179b99fe89be4ce0c16ca5e3430a" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -60,7 +60,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="626" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="626" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="644" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="644" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -85,7 +85,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="621" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="622" bodyend="627"/>
+    <location file="include/ProjectInterface/Types.h" line="639" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="640" bodyend="645"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam_1a2ffe179b99fe89be4ce0c16ca5e3430a" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::IOSParam</scope><name>config</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam_1a4e5165a71fda99221352e06bdbab5aa4" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::IOSParam</scope><name>connection</name></member>

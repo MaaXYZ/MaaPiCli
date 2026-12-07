@@ -42,7 +42,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="365" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="365" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="377" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="377" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1ab103502f501066ce4210fc29c5e9d324" prot="public" static="no" mutable="no">
         <type>std::unordered_map&lt; std::string, std::string &gt;</type>
@@ -56,7 +56,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="366" column="24" bodyfile="include/ProjectInterface/Types.h" bodystart="366" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="378" column="24" bodyfile="include/ProjectInterface/Types.h" bodystart="378" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a2131679db7b519e57410b7274814db5c" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -70,7 +70,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="367" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="367" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="379" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="379" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a28b74817ba9487d80a0ddd7b006a2f8f" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -84,7 +84,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="368" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="368" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="380" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="380" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a7994dbc9fe1490c1e2fec837fbf3f1c7" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -98,7 +98,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="369" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="369" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="381" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="381" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a75c13e9b2f72db5a52135a7a0de2707d" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -112,7 +112,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="370" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="370" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="382" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="382" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1aaf4865a7414d37ea4d705757e2e809ab" prot="public" static="no" mutable="no">
         <type>std::optional&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a68db0a2021704430f506b51a63882ffc" kindref="member">Welcome</ref> &gt;</type>
@@ -126,7 +126,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="371" column="19" bodyfile="include/ProjectInterface/Types.h" bodystart="371" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="383" column="19" bodyfile="include/ProjectInterface/Types.h" bodystart="383" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1aa5500f40f76526fe2ea099909c33173b" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -140,7 +140,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="372" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="372" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="384" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="384" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1ade067580acbbb049cad2ebba49bd59b1" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -154,7 +154,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="373" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="373" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="385" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="385" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1adae6a90046563b3f54ac91033a76b320" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -168,7 +168,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="374" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="374" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="386" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="386" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1ad7dd18597554491a55ffef578a7555c8" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -182,7 +182,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="375" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="375" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="387" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="387" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a557c513a1bddd4be39acd1a3773408d9" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller" kindref="compound">Controller</ref> &gt;</type>
@@ -196,7 +196,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="377" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="377" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="389" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="389" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a0112bd0545725c4d95eea3bda36ce081" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Resource" kindref="compound">Resource</ref> &gt;</type>
@@ -210,7 +210,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="378" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="378" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="390" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="390" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a0bf620824cf1aa3af823936cc7116a14" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Task" kindref="compound">Task</ref> &gt;</type>
@@ -224,7 +224,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="379" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="379" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="391" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="391" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a55576d5316757cd70a226764bb8867b4" prot="public" static="no" mutable="no">
         <type>std::unordered_map&lt; std::string, <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option" kindref="compound">Option</ref> &gt;</type>
@@ -238,7 +238,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="380" column="24" bodyfile="include/ProjectInterface/Types.h" bodystart="380" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="392" column="24" bodyfile="include/ProjectInterface/Types.h" bodystart="392" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a81bcd2abd2428899bc270467e7061959" prot="public" static="no" mutable="no">
         <type>std::variant&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Agent" kindref="compound">Agent</ref>, std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Agent" kindref="compound">Agent</ref> &gt; &gt;</type>
@@ -252,7 +252,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="381" column="18" bodyfile="include/ProjectInterface/Types.h" bodystart="381" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="393" column="18" bodyfile="include/ProjectInterface/Types.h" bodystart="393" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a35b774278fec40601593f0caa34e06ac" prot="public" static="no" mutable="no">
         <type>std::optional&lt; std::variant&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Pretask" kindref="compound">Pretask</ref>, std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Pretask" kindref="compound">Pretask</ref> &gt; &gt; &gt;</type>
@@ -266,7 +266,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="382" column="19" bodyfile="include/ProjectInterface/Types.h" bodystart="382" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="394" column="19" bodyfile="include/ProjectInterface/Types.h" bodystart="394" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a055ab78d8c37fbee84cb5f9621fe6c56" prot="public" static="no" mutable="no">
         <type>std::vector&lt; std::string &gt;</type>
@@ -280,7 +280,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="384" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="384" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="396" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="396" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a6139fd000a3825b11ac86fbf81d016ef" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Group" kindref="compound">Group</ref> &gt;</type>
@@ -294,7 +294,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="385" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="385" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="397" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="397" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a2ba1762c9c80e5a3d0bf28a39c0e7c06" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Preset" kindref="compound">Preset</ref> &gt;</type>
@@ -308,7 +308,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="386" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="386" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="398" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="398" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1ae0a69b67625113304d945f8f08224748" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Setting" kindref="compound">Setting</ref> &gt;</type>
@@ -322,7 +322,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="387" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="387" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="399" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="399" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a0996a3d1580056268509e0888af913c7" prot="public" static="no" mutable="no">
         <type>std::vector&lt; std::string &gt;</type>
@@ -336,7 +336,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="388" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="388" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="400" column="17" bodyfile="include/ProjectInterface/Types.h" bodystart="400" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -443,6 +443,7 @@
           <edgelabel>input</edgelabel>
           <edgelabel>pipewire_source</edgelabel>
           <edgelabel>screencap</edgelabel>
+          <edgelabel>wlr_socket_path</edgelabel>
         </childnode>
       </node>
       <node id="10">
@@ -696,7 +697,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="18" column="1" bodyfile="include/ProjectInterface/Types.h" bodystart="19" bodyend="413"/>
+    <location file="include/ProjectInterface/Types.h" line="18" column="1" bodyfile="include/ProjectInterface/Types.h" bodystart="19" bodyend="425"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1a81bcd2abd2428899bc270467e7061959" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData</scope><name>agent</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1ade067580acbbb049cad2ebba49bd59b1" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData</scope><name>contact</name></member>
