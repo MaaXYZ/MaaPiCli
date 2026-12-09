@@ -1492,10 +1492,12 @@ void merge_local_changes(const Configuration& baseline, const Configuration& loc
             persisted.ios.config[key] = value;
         }
     }
-    if (local.win32.bind_later != baseline.win32.bind_later) {
+    if (local.win32.bind_later != baseline.win32.bind_later || local.win32.child_session != baseline.win32.child_session) {
+        persisted.win32.child_session = local.win32.child_session;
         persisted.win32.bind_later = local.win32.bind_later;
     }
-    if (persisted.controller.name == local.controller.name && !persisted.win32.bind_later && !local.win32.bind_later) {
+    if (persisted.controller.name == local.controller.name && !persisted.win32.bind_later && !local.win32.bind_later
+        && !persisted.win32.child_session && !local.win32.child_session) {
         // HWNDs are process-local. Keep the selected window across saves in this session.
         persisted.win32.hwnd = local.win32.hwnd;
         persisted.win32.class_name = local.win32.class_name;
@@ -1763,6 +1765,10 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     switch (controller.type) {
     case InterfaceData::Controller::Type::Adb: {
+        if (config_.adb.harmonyos) {
+            runtime.controller_param = *config_.adb.harmonyos;
+            break;
+        }
         RuntimeParam::AdbParam adb;
 
         adb.name = config_.adb.name;
@@ -1822,6 +1828,10 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     } break;
 
     case InterfaceData::Controller::Type::Win32: {
+        if (config_.win32.child_session) {
+            runtime.controller_param = RuntimeParam::Win32ChildSessionParam { };
+            break;
+        }
         RuntimeParam::Win32Param win32;
 
         win32.hwnd = config_.win32.bind_later ? nullptr : config_.win32.hwnd;

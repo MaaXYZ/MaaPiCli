@@ -395,6 +395,14 @@ void Interactor::print_config()
         }
         break;
     case InterfaceData::Controller::Type::Adb:
+        if (const auto& hdc = config_.configuration().adb.harmonyos) {
+            std::cout << MAA_NS::utf8_to_crt(
+                std::format(
+                    "\t\tHDC: {} ({})\n",
+                    MaaPiCliTerminal::sanitize(hdc->hdc_path),
+                    hdc->serial.empty() ? "single device" : MaaPiCliTerminal::sanitize(hdc->serial)));
+            break;
+        }
         std::cout << MAA_NS::utf8_to_crt(
             std::format("\t\t{}\n\t\t{}\n", config_.configuration().adb.adb_path, config_.configuration().adb.address));
         break;
@@ -404,7 +412,10 @@ void Interactor::print_config()
             std::format("\t\tUDID: {}\n\t\tScreencap: {}\n", ios.udid.empty() ? "(not configured)" : ios.udid, ios.screencap));
     } break;
     case InterfaceData::Controller::Type::Win32:
-        if (config_.configuration().win32.bind_later) {
+        if (config_.configuration().win32.child_session) {
+            std::cout << "\t\tWindows child desktop\n";
+        }
+        else if (config_.configuration().win32.bind_later) {
             std::cout << "\t\tBind target in the pipeline\n";
         }
         else if (config_.configuration().win32.hwnd) {
@@ -839,13 +850,14 @@ bool Interactor::select_controller()
 
 bool Interactor::select_adb()
 {
-    std::cout << "### Select ADB ###\n\n";
+    std::cout << "### Select Android or HarmonyOS device ###\n\n";
 
-    std::cout << "\t1. Auto detect\n";
-    std::cout << "\t2. Manual input\n";
+    std::cout << "\t1. Auto detect (ADB)\n";
+    std::cout << "\t2. Manual input (ADB)\n";
+    std::cout << "\t3. HarmonyOS device (HDC)\n";
     std::cout << "\n";
 
-    auto selected = input(2);
+    auto selected = input(3);
     if (!selected) {
         input_aborted_ = true;
         return false;
@@ -857,6 +869,19 @@ bool Interactor::select_adb()
 
     case 2:
         return select_adb_manual_input();
+
+    case 3: {
+        auto path = read_line("HDC executable (default: hdc): ");
+        auto serial = path ? read_line("HDC serial (empty for a single attached device): ") : std::nullopt;
+        if (!serial) {
+            input_aborted_ = true;
+            return false;
+        }
+        config_.configuration().adb = {
+            .harmonyos = MAA_PROJECT_INTERFACE_NS::Configuration::HarmonyOSDevice { path->empty() ? "hdc" : *path, *serial }
+        };
+        return true;
+    }
     }
 
     return false;
@@ -900,6 +925,7 @@ bool Interactor::select_adb_auto_detect()
 
     auto device_handle = MaaToolkitAdbDeviceListAt(list_handle, index);
 
+    adb_config.harmonyos.reset();
     adb_config.name = MaaToolkitAdbDeviceGetName(device_handle);
     adb_config.adb_path = MaaToolkitAdbDeviceGetAdbPath(device_handle);
     adb_config.address = MaaToolkitAdbDeviceGetAddress(device_handle);
@@ -914,7 +940,6 @@ bool Interactor::select_adb_manual_input()
         input_aborted_ = true;
         return false;
     }
-    config_.configuration().adb.adb_path = *adb_path;
     std::cout << "\n";
 
     auto adb_address = read_line("Please input ADB address: ");
@@ -922,10 +947,12 @@ bool Interactor::select_adb_manual_input()
         input_aborted_ = true;
         return false;
     }
-    config_.configuration().adb.address = *adb_address;
+    config_.configuration().adb = {
+        .name = std::format("{}-{}", *adb_address, *adb_path),
+        .adb_path = std::move(*adb_path),
+        .address = std::move(*adb_address),
+    };
     std::cout << "\n";
-
-    config_.configuration().adb.name = std::format("{}-{}", *adb_address, *adb_path);
 
     return true;
 }
@@ -1126,14 +1153,29 @@ bool Interactor::select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData
     using namespace MAA_PROJECT_INTERFACE_NS;
 
     if (configuring) {
+        const auto& saved = config_.configuration().win32;
         std::cout << "### Select Win32 target ###\n\n"
                      "\t1. Select a matching window\n"
                      "\t2. Start without a window (bind target in the pipeline)\n";
-        const auto choice = input(2, "Choose target", config_.configuration().win32.bind_later ? 2 : 1);
+#ifdef _WIN32
+        std::cout << "\t3. Windows child desktop (RDP Provider)\n";
+        constexpr int target_count = 3;
+        const int default_choice = saved.child_session ? 3 : (saved.bind_later ? 2 : 1);
+#else
+        constexpr int target_count = 2;
+        const int default_choice = saved.bind_later ? 2 : 1;
+#endif
+        const auto choice = input(target_count, "Choose target", default_choice);
         if (!choice) {
             input_aborted_ = true;
             return false;
         }
+#ifdef _WIN32
+        if (*choice == 3) {
+            config_.configuration().win32 = { .child_session = true };
+            return true;
+        }
+#endif
         if (*choice == 2) {
             config_.configuration().win32 = { .bind_later = true };
             return true;
@@ -2711,7 +2753,7 @@ bool Interactor::check_validity()
     using namespace MAA_PROJECT_INTERFACE_NS;
 
     if (config_.configuration().controller.type == InterfaceData::Controller::Type::Win32 && !config_.configuration().win32.bind_later
-        && config_.configuration().win32.hwnd == nullptr) {
+        && !config_.configuration().win32.child_session && config_.configuration().win32.hwnd == nullptr) {
         auto& name = config_.configuration().controller.name;
         auto controller_iter = std::ranges::find(config_.interface_data().controller, name, std::mem_fn(&InterfaceData::Controller::name));
 

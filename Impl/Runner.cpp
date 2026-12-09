@@ -8,6 +8,7 @@
 #include <utility>
 
 #ifdef _WIN32
+#include <future>
 #include <system_error>
 #endif
 
@@ -556,10 +557,22 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
 
 bool Runner::run(const RuntimeParam& param)
 {
+#ifndef _WIN32
+    if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.controller_param)) {
+        std::cout << "Windows child desktop is only available on Windows. Please select another target.\n";
+        return false;
+    }
+#endif
     if (!run_pretasks(param.pretask)) {
         return false;
     }
 
+#ifdef _WIN32
+    // Keep the Provider alive through tasker and controller teardown, including failed connections.
+    std::unique_ptr<MaaToolkitWin32ChildSession, decltype(&MaaToolkitWin32ChildSessionDestroy)> session(
+        nullptr,
+        MaaToolkitWin32ChildSessionDestroy);
+#endif
     MaaController* controller_handle = nullptr;
     if (const auto* p_adb_param = std::get_if<RuntimeParam::AdbParam>(&param.controller_param)) {
         RuntimeParam::AdbParam adb_param = reconfig_adb(*p_adb_param);
@@ -571,6 +584,38 @@ bool Runner::run(const RuntimeParam& param)
             adb_param.config.c_str(),
             adb_param.agent_path.c_str());
     }
+    else if (const auto* device = std::get_if<RuntimeParam::HarmonyOSParam>(&param.controller_param)) {
+        controller_handle = MaaHarmonyOSControllerCreate(
+            device->hdc_path.c_str(),
+            device->serial.c_str(),
+            MaaHarmonyOSScreencapMethod_Default,
+            MaaHarmonyOSInputMethod_Default,
+            "{}",
+            "");
+    }
+#ifdef _WIN32
+    else if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.controller_param)) {
+        auto* connection = MaaStringBufferCreate();
+        if (!connection) {
+            LogError << "Failed to allocate the Windows child desktop connection buffer";
+            return false;
+        }
+        OnScopeLeave([&]() { MaaStringBufferDestroy(connection); });
+        std::cout << "Starting Windows child desktop. Complete any Windows authorization or sign-in prompt to continue.\n" << std::flush;
+        try {
+            session.reset(std::async(std::launch::async, MaaToolkitWin32ChildSessionStartProvider, connection).get());
+        }
+        catch (const std::system_error& error) {
+            LogError << "Failed to start Windows child desktop worker" << error.what();
+            return false;
+        }
+        if (!session) {
+            LogError << "Failed to start Windows child desktop Provider";
+            return false;
+        }
+        controller_handle = MaaIpcControllerCreate(MaaStringBufferGet(connection));
+    }
+#endif
     else if (const auto* custom = std::get_if<RuntimeParam::CustomParam>(&param.controller_param)) {
         controller_handle = MaaCustomControllerCreateFromLibrary(custom->library.c_str(), custom->config.c_str());
     }
@@ -636,14 +681,19 @@ bool Runner::run(const RuntimeParam& param)
     MaaTasker* tasker_handle = MaaTaskerCreate();
     MaaResource* resource_handle = MaaResourceCreate();
 
-    // v2.3.0: focus message templates arrive through tasker notifications.
-    MaaTaskerAddSink(tasker_handle, &on_tasker_event, nullptr);
-
     OnScopeLeave([&]() {
         MaaTaskerDestroy(tasker_handle);
         MaaResourceDestroy(resource_handle);
         MaaControllerDestroy(controller_handle);
     });
+
+    if (!tasker_handle || !resource_handle) {
+        LogError << "Failed to create tasker or resource";
+        return false;
+    }
+
+    // v2.3.0: focus message templates arrive through tasker notifications.
+    MaaTaskerAddSink(tasker_handle, &on_tasker_event, nullptr);
 
     // 设置分辨率选项
     if (param.display_config.raw) {
@@ -668,7 +718,11 @@ bool Runner::run(const RuntimeParam& param)
         MaaControllerSetOption(controller_handle, MaaCtrlOption_ScreenshotTargetShortSide, &short_side, sizeof(short_side));
     }
 
-    MaaId cid = MaaControllerPostConnection(controller_handle);
+    const MaaId cid = MaaControllerPostConnection(controller_handle);
+    if (cid == MaaInvalidId) {
+        LogError << "Failed to post controller connection";
+        return false;
+    }
     const auto primary_count = std::min(param.primary_resource_count, param.resource_path.size());
     const auto primary_end = param.resource_path.begin() + static_cast<std::ptrdiff_t>(primary_count);
 
@@ -722,8 +776,10 @@ bool Runner::run(const RuntimeParam& param)
         return false;
     }
 
-    MaaTaskerBindController(tasker_handle, controller_handle);
-    MaaTaskerBindResource(tasker_handle, resource_handle);
+    if (!MaaTaskerBindController(tasker_handle, controller_handle) || !MaaTaskerBindResource(tasker_handle, resource_handle)) {
+        LogError << "Failed to bind tasker";
+        return false;
+    }
 
     if (MaaControllerWait(controller_handle, cid) != MaaStatus_Succeeded) {
         LogError << "Failed to connect controller";

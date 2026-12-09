@@ -15,8 +15,13 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <thread>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include "MaaUtils/SafeWindows.hpp"
+#else
+#include <cerrno>
+#include <signal.h>
 #if defined(__APPLE__)
 #include <sys/acl.h>
 #elif defined(__linux__)
@@ -182,6 +187,213 @@ void test_win32_bind_later()
     require(
         restarted.load(root, user) && !restarted.configuration().win32.bind_later && !restarted.configuration().win32.hwnd,
         "a fresh process should reselect the window");
+    std::filesystem::remove_all(root);
+}
+
+void test_win32_child_desktop()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    const auto user = root / "user";
+    const auto config_path = user / "config/maa_pi_config.json";
+    std::filesystem::create_directories(root);
+    std::ofstream(root / "interface.json") << R"({
+        "interface_version":2,
+        "controller":[{"name":"win","type":"Win32","win32":{"window_regex":"^NotTheChildDesktop$"}}],
+        "resource":[{"name":"default","path":["resource"]}],
+        "task":[{"name":"start","entry":"Start","default_check":true}]
+    })";
+    {
+        StreamRedirector streams("2\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "Win32 should still offer binding later as target 2");
+        const bool offered = streams.output().str().find("Windows child desktop (RDP Provider)") != std::string::npos;
+#ifdef _WIN32
+        require(offered, "Win32 should offer the RDP target");
+#else
+        require(!offered, "non-Windows hosts should not offer the RDP target");
+#endif
+    }
+#ifdef _WIN32
+    {
+        StreamRedirector streams("1\n3\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "selecting the RDP target must not enumerate windows or open the Provider");
+        require(streams.output().str().find("\t\tWindows child desktop") != std::string::npos, "the preview should show the child desktop");
+    }
+    {
+        StreamRedirector streams("1\n\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "reselection with Enter should keep the saved target");
+    }
+#else
+    // Simulate a configuration brought over from a Windows host.
+    {
+        Configurator config;
+        require(config.load(root, user), "the Win32 configuration should load");
+        config.configuration().win32 = { .child_session = true };
+        require(config.save(user), "the portable RDP target setting should save");
+    }
+    {
+        StreamRedirector streams;
+        Interactor cli(user);
+        require(cli.load(root) && !cli.run(), "running a saved RDP target should fail cleanly on a non-Windows host");
+        require(
+            streams.output().str().find("only available on Windows") != std::string::npos,
+            "the failure should identify the unsupported host");
+    }
+#endif
+    Configurator saved;
+    require(saved.load(root, user) && saved.check_configuration(), "the saved child desktop should reload");
+    const auto runtime = saved.generate_runtime();
+    require(
+        runtime && std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(runtime->controller_param),
+        "the saved target should generate a child-session runtime regardless of the window filters");
+    require(
+        saved.configuration().win32.child_session && !saved.configuration().win32.bind_later && !saved.configuration().win32.hwnd,
+        "the RDP target should replace rather than combine with previous target choices");
+    const auto raw_config = json::open(config_path);
+    require(
+        raw_config && raw_config->get("win32", json::object { }) == json::object { { "bind_later", false }, { "child_session", true } },
+        "the only persisted Win32 fields should be the local target flags");
+
+    {
+        StreamRedirector streams("1\n2\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "a saved RDP target should allow switching to a deferred Win32 window");
+    }
+    const auto deferred = Parser::parse_config(config_path);
+    require(deferred && deferred->win32.bind_later && !deferred->win32.child_session, "the new target should clear the saved RDP option");
+    std::filesystem::remove_all(root);
+}
+
+void test_legacy_device_targets()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    auto legacy = json::parse(R"({
+        "controller":{"name":"device"},
+        "resource":"default",
+        "task":[],
+        "adb":{"name":"adb-device","adb_path":"adb","address":"127.0.0.1:5555"},
+        "win32":{"bind_later":true}
+    })");
+    const auto parsed = legacy ? Parser::parse_config(*legacy) : std::nullopt;
+    require(
+        parsed && !parsed->adb.harmonyos && parsed->adb.address == "127.0.0.1:5555" && !parsed->win32.child_session
+            && parsed->win32.bind_later,
+        "legacy configs without local target settings must keep ordinary ADB and Win32 behavior");
+    if (legacy) {
+        (*legacy)["adb"]["harmonyos"] = nullptr;
+        const auto with_null = Parser::parse_config(*legacy);
+        require(with_null && !with_null->adb.harmonyos, "an explicit null HDC setting should also keep the ADB target");
+    }
+}
+
+bool monitor_exited(const std::filesystem::path& pid_file)
+{
+    long pid = 0;
+    if (!(std::ifstream(pid_file) >> pid) || pid <= 0) {
+        return false;
+    }
+#ifdef _WIN32
+    const auto process = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
+    if (!process) {
+        return GetLastError() == ERROR_INVALID_PARAMETER;
+    }
+    const bool exited = WaitForSingleObject(process, 2000) == WAIT_OBJECT_0;
+    CloseHandle(process);
+    return exited;
+#else
+    using namespace std::chrono_literals;
+    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    do {
+        if (::kill(static_cast<pid_t>(pid), 0) == -1 && errno == ESRCH) {
+            return true;
+        }
+        std::this_thread::sleep_for(10ms);
+    } while (std::chrono::steady_clock::now() < deadline);
+    return false;
+#endif
+}
+
+void test_hdc_device_target(const std::filesystem::path& fake_hdc)
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    const auto user = root / "user";
+    const auto config_path = user / "config/maa_pi_config.json";
+    auto hdc = root / "fake hdc";
+    hdc += fake_hdc.extension();
+    std::filesystem::create_directories(root / "resource/pipeline");
+    std::filesystem::copy_file(fake_hdc, hdc);
+    std::ofstream(root / "interface.json") << R"({
+        "interface_version":2,
+        "controller":[{"name":"mobile","type":"Adb"}],
+        "resource":[{"name":"default","path":["resource"]}],
+        "task":[{"name":"key","entry":"PressKey","default_check":true}]
+    })";
+    std::ofstream(root / "resource/pipeline/input.json")
+        << R"({"PressKey":{"recognition":"DirectHit","action":"ClickKey","key":4,"timeout":100}})";
+    const auto hdc_path = MaaNS::path_to_utf8_string(hdc);
+    {
+        StreamRedirector streams("3\n" + hdc_path + "\nconfigured-device\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "the Adb target menu should configure HarmonyOS HDC");
+        require(streams.output().str().find("configured-device") != std::string::npos, "the preview should show the selected serial");
+        require(!std::filesystem::exists(root / "monitor.pid"), "selecting HDC should not connect to a device");
+    }
+    auto run_saved = [&](bool should_pass, std::string_view serial) {
+        std::filesystem::remove(root / "monitor.pid");
+        std::filesystem::remove(root / "last-key");
+        StreamRedirector streams;
+        Interactor cli(user);
+        const bool loaded = cli.load(root);
+        require(loaded && cli.run() == should_pass, "a direct run should use the saved HDC target and report the task outcome");
+        std::string sent_to;
+        std::ifstream(root / "last-key") >> sent_to;
+        require(sent_to == serial, "the ClickKey task should send the translated key to the expected HDC serial");
+        require(monitor_exited(root / "monitor.pid"), "the HDC monitor should be released after the run");
+    };
+    run_saved(true, "configured-device");
+    require(!std::filesystem::exists(root / "listed-targets"), "an explicit serial should not trigger device discovery");
+    std::ofstream(root / "fail-key").put('\n');
+    run_saved(false, "configured-device");
+    std::filesystem::remove(root / "fail-key");
+    {
+        StreamRedirector streams("1\n3\n" + hdc_path + "\n\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "the HDC target should allow switching to automatic serial selection");
+    }
+    run_saved(true, "auto-device");
+    require(std::filesystem::exists(root / "listed-targets"), "a blank saved serial should discover the single listed target");
+    {
+        StreamRedirector streams("1\n2\nunused-adb\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "EOF while changing from HDC to ADB should exit cleanly");
+        const auto config = Parser::parse_config(config_path);
+        require(
+            config && config->adb.harmonyos && config->adb.harmonyos->hdc_path == hdc_path && config->adb.harmonyos->serial.empty(),
+            "an interrupted change should leave the saved HDC target intact");
+    }
+    {
+        StreamRedirector streams("1\n2\nadb\n127.0.0.1:5555\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "a saved HDC target should allow switching back to the legacy ADB mode");
+        Configurator config;
+        require(config.load(root, user) && config.check_configuration(), "the restored ADB target should reload");
+        const auto runtime = config.generate_runtime();
+        const auto* adb = runtime ? std::get_if<RuntimeParam::AdbParam>(&runtime->controller_param) : nullptr;
+        require(adb && adb->adb_path == "adb" && adb->address == "127.0.0.1:5555", "the runtime should use ADB after switching back");
+    }
+    {
+        StreamRedirector streams("1\n3\n\n\n8\n");
+        Interactor cli(user);
+        require(cli.load(root) && cli.interact(), "HDC selection should accept the default executable and automatic serial selection");
+        const auto config = Parser::parse_config(config_path);
+        require(
+            config && config->adb.harmonyos == Configuration::HarmonyOSDevice { "hdc", "" },
+            "selecting HDC again should store the default executable instead of reusing the ADB path");
+    }
     std::filesystem::remove_all(root);
 }
 
@@ -613,6 +825,12 @@ bool remove_configuration_acl(const std::filesystem::path& path)
 
 int main(int argc, char** argv)
 {
+    if (argc == 3 && std::string_view(argv[1]) == "--device-targets") {
+        test_legacy_device_targets();
+        test_win32_child_desktop();
+        test_hdc_device_target(std::filesystem::path(argv[2]));
+        return failures == 0 ? 0 : 1;
+    }
     if (argc == 2 && std::string_view(argv[1]) == "--text-content-only") {
         test_text_content_path_boundaries();
         test_text_content_link_replacement();

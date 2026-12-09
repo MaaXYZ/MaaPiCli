@@ -107,6 +107,14 @@ MaaFramework 支持 WebGPU 推理后端；官方依赖包不再提供 CoreML。M
 将 `library` 写为相对于入口 `interface.json` 的动态库路径，并随包提供与宿主平台及架构匹配的文件。可省略 `config`，此时动态库收到空 JSON 对象。
 选择控制器和预览配置只读取声明；运行任务时，MaaPiCli 加载选定项目的动态库，以当前进程的权限执行其代码。请仅运行来源可信的项目。
 
+## HarmonyOS 与 Windows 子桌面
+
+这两项是 MaaPiCli 的本地目标选项，不新增 ProjectInterface 控制器类型，也不改变项目原有 ADB 或 Win32 的默认行为。
+
+在项目的 `Adb` 设备菜单选择 **HarmonyOS device (HDC)**，然后输入自行安装的 HDC 可执行文件和设备序列号。可执行文件留空时使用 `PATH` 中的 `hdc`。序列号留空时，运行任务前 `hdc list targets` 必须恰好返回一台设备。项目流水线也需适配 HarmonyOS，例如 `StartApp` 的 `package` 填写 bundle 或 bundle/ability。
+
+在 Windows 上，可在 `Win32` 目标菜单选择 **Windows child desktop (RDP Provider)**。启动时如出现 Windows 授权或登录提示，请在主桌面完成操作。Provider 在子桌面截图和输入，不使用项目为主桌面窗口设置的匹配条件。CLI 只保存目标选择，不保存连接凭据。每次运行都会启动 Provider，结束后会停止 Provider 并断开子桌面，子桌面上已打开的应用会保留。
+
 ## Linux 控制器
 
 MaaPiCli 支持解析 ProjectInterface 的 `controller.linux` 配置，创建 `MaaLinuxControllerCreate` 控制器，并支持 `controller.display_expand` 截图缩放。
