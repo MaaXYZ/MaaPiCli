@@ -12,7 +12,9 @@
                     "key": "{combo}",
                     "primary": "{combo}.primary",
                     "modifier1": "{combo}.modifier1",
-                    "modifier2": "{combo}.modifier2"
+                    "modifier2": "{combo.modifier2}",
+                    "legacyPrimary": "{combo.primary}",
+                    "legacyModifier": "{combo.modifier1}"
                 }
             }
         }

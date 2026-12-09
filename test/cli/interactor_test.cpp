@@ -342,7 +342,7 @@ void test_path_inputs_and_agent_environment(const std::filesystem::path& fixture
             require(
                 directory_path.is_absolute() && std::filesystem::equivalent(directory_path, user_dir),
                 "each agent should receive the absolute user directory captured at load, independent of its resource cwd");
-            require(agent.env_vars.at("PI_INTERFACE_VERSION") == "v2.12.0", "agents should receive the updated PI capability version");
+            require(agent.env_vars.at("PI_INTERFACE_VERSION") == "v2.12.1", "agents should receive the updated PI capability version");
         }
     }
     std::filesystem::remove_all(user_dir.parent_path());

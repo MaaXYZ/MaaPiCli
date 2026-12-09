@@ -105,6 +105,7 @@ struct InterfaceData
         std::string label;
         std::string description;
         Type type = Type::Adb;
+        std::optional<std::vector<std::string>> platforms;
 
         // 是否需要管理员权限（例如某些 Win32 输入方式需要更高权限）
         bool permission_required = false;
@@ -134,6 +135,7 @@ struct InterfaceData
             MEO_OPT label,
             MEO_OPT description,
             type,
+            MEO_OPT platforms,
             MEO_OPT permission_required,
             MEO_OPT display_short_side,
             MEO_OPT display_long_side,

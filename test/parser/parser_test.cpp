@@ -475,6 +475,29 @@ int main()
         require(
             parsed && parsed->controller.front().custom && parsed->controller.front().custom->config.empty(),
             "omitted Custom controller config should default to an empty object");
+
+        for (const auto* invalid : { R"([])", R"(["linux","linux"])", R"(["Android"])", R"("linux")", R"([1])" }) {
+            controller["platforms"] = json::parse(std::string(R"({"platforms":)") + invalid + "}").value().at("platforms");
+            require(!Parser::parse_interface(project), "invalid Custom platform lists must be rejected");
+        }
+#if defined(__ANDROID__)
+        const std::string host = "android";
+#elif defined(_WIN32)
+        const std::string host = "windows";
+#elif defined(__APPLE__)
+        const std::string host = "macos";
+#else
+        const std::string host = "linux";
+#endif
+        for (const auto* platform : { "windows", "macos", "linux", "android" }) {
+            controller["platforms"] = json::array { platform };
+            const auto filtered = Parser::parse_interface(project);
+            require(
+                filtered && filtered->controller.size() == (host == platform ? 1 : 0),
+                "only matching Custom controllers are available");
+        }
+        controller["type"] = "Adb";
+        require(!Parser::parse_interface(project), "only Custom controllers can declare platforms");
     }
 
     auto zero_max_json = json::parse(

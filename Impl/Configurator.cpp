@@ -2005,7 +2005,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     // v2.5.0: prepare PI_* env vars
     std::unordered_map<std::string, std::string> pi_env;
-    pi_env["PI_INTERFACE_VERSION"] = "v2.12.0";
+    pi_env["PI_INTERFACE_VERSION"] = "v2.12.1";
     pi_env["PI_CLIENT_NAME"] = "MaaPiCli";
 #ifndef MAA_PI_CLI_VERSION
 #define MAA_PI_CLI_VERSION "unknown"
@@ -2171,21 +2171,17 @@ bool Configurator::merge_option_overrides(RuntimeParam::Task& runtime_task, cons
                     return false;
                 }
 
-                // Referenced modifier placeholders must exist in the configured combo, otherwise
-                // the placeholder would reach the pipeline as a literal string.
-                const auto placeholder_referenced = [&](std::string_view suffix) {
-                    return override_str.find("{" + hotkey_def.name + "}" + std::string(suffix)) != std::string::npos;
-                };
-                bool modifier_missing = false;
-                for (size_t m = parts->modifiers.size(); m < 2; ++m) {
-                    if (placeholder_referenced(m == 0 ? ".modifier1" : ".modifier2")) {
-                        modifier_missing = true;
-                    }
+                // Normalize the transitional spelling before checking or replacing placeholders.
+                const std::string& name = hotkey_def.name;
+                for (const auto* suffix : { ".primary", ".modifier1", ".modifier2" }) {
+                    override_str = MaaNS::string_replace_all(override_str, "{" + name + suffix + "}", "{" + name + "}" + suffix);
                 }
-                if (modifier_missing) {
-                    LogError << "Combo has fewer modifiers than the override references" << VAR(config_option.name) << VAR(hotkey_def.name)
-                             << VAR(combo);
-                    return false;
+                for (size_t m = parts->modifiers.size(); m < 2; ++m) {
+                    if (override_str.find("{" + name + "}.modifier" + std::to_string(m + 1)) != std::string::npos) {
+                        LogError << "Combo has fewer modifiers than the override references" << VAR(config_option.name) << VAR(name)
+                                 << VAR(combo);
+                        return false;
+                    }
                 }
 
                 // v2.8.0: hotkey placeholders are replaced with a single integer key code.
@@ -2195,7 +2191,6 @@ bool Configurator::merge_option_overrides(RuntimeParam::Task& runtime_task, cons
                     override_str = MaaNS::string_replace_all(override_str, std::string(placeholder), value);
                 };
 
-                const std::string name = hotkey_def.name;
                 replace_with_code("{" + name + "}.primary", parts->primary);
                 if (parts->modifiers.size() > 0) {
                     replace_with_code("{" + name + "}.modifier1", parts->modifiers[0]);

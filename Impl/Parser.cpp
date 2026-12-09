@@ -276,7 +276,22 @@ bool validate_linux_options(const InterfaceData::Controller& controller)
     return true;
 }
 
-bool validate_interface(const InterfaceData& data)
+constexpr std::string_view host_platform()
+{
+#if defined(__ANDROID__)
+    return "android";
+#elif defined(_WIN32)
+    return "windows";
+#elif defined(__APPLE__)
+    return "macos";
+#elif defined(__linux__)
+    return "linux";
+#else
+    return {};
+#endif
+}
+
+bool validate_interface(InterfaceData& data)
 {
     // check interface version
     if (data.interface_version != 2) {
@@ -400,6 +415,17 @@ bool validate_interface(const InterfaceData& data)
             LogError << "Custom controller requires a relative library path" << VAR(ctrl.name);
             return false;
         }
+        if (ctrl.platforms) {
+            static constexpr std::array<std::string_view, 4> platforms { "windows", "macos", "linux", "android" };
+            std::unordered_set<std::string_view> seen;
+            if (ctrl.type != InterfaceData::Controller::Type::Custom || ctrl.platforms->empty()
+                || !std::ranges::all_of(*ctrl.platforms, [&](const auto& p) {
+                       return std::ranges::find(platforms, p) != platforms.end() && seen.insert(p).second;
+                   })) {
+                LogError << "Invalid controller platforms" << VAR(ctrl.name);
+                return false;
+            }
+        }
         if (!validate_display_options(ctrl)) {
             return false;
         }
@@ -408,6 +434,9 @@ bool validate_interface(const InterfaceData& data)
         }
     }
 
+    std::erase_if(data.controller, [](const auto& ctrl) {
+        return ctrl.platforms && std::ranges::find(*ctrl.platforms, host_platform()) == ctrl.platforms->end();
+    });
     LogInfo << "Interface Version:" << VAR(data.version);
     return true;
 }
