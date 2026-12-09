@@ -287,7 +287,7 @@ constexpr std::string_view host_platform()
 #elif defined(__linux__)
     return "linux";
 #else
-    return {};
+    return { };
 #endif
 }
 
@@ -357,6 +357,14 @@ bool validate_interface(InterfaceData& data)
                 if (!fields.emplace(field.name).second) {
                     LogError << "Duplicate hotkey field name" << VAR(name) << VAR(field.name);
                     return false;
+                }
+            }
+            for (const auto& field : fields) {
+                for (const auto* suffix : { ".primary", ".modifier1", ".modifier2" }) {
+                    if (fields.contains(field + suffix)) {
+                        LogError << "Ambiguous hotkey field names" << VAR(name) << VAR(field) << VAR(suffix);
+                        return false;
+                    }
                 }
             }
         }
@@ -437,6 +445,13 @@ bool validate_interface(InterfaceData& data)
     std::erase_if(data.controller, [](const auto& ctrl) {
         return ctrl.platforms && std::ranges::find(*ctrl.platforms, host_platform()) == ctrl.platforms->end();
     });
+    std::unordered_set<std::string_view> controller_names;
+    for (const auto& controller : data.controller) {
+        if (!controller_names.emplace(controller.name).second) {
+            LogError << "Duplicate controller name on this host" << VAR(controller.name);
+            return false;
+        }
+    }
     LogInfo << "Interface Version:" << VAR(data.version);
     return true;
 }

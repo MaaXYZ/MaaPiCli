@@ -112,6 +112,21 @@ void test_custom_controller()
         "the library must resolve against the loaded interface even after cwd changes");
     const auto options = custom ? json::parse(custom->config) : std::nullopt;
     require(options && options->get("port", std::string()) == "串口", "the factory should receive UTF-8 JSON configuration");
+    auto project = json::open(project_dir / "interface.json").value();
+#if defined(_WIN32)
+    project["controller"][0]["platforms"] = json::array { "linux" };
+#else
+    project["controller"][0]["platforms"] = json::array { "windows" };
+#endif
+    std::ofstream(project_dir / "interface.json") << project.dumps();
+    {
+        StreamRedirector redirector("");
+        Interactor interactor(user_dir);
+        require(interactor.load(project_dir) && !interactor.run(), "a saved unavailable controller must stop the run");
+        require(
+            redirector.output().str().find("select another controller") != std::string::npos,
+            "explain how to recover the configuration");
+    }
     std::filesystem::remove_all(root_dir);
 }
 

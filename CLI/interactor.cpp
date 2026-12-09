@@ -305,9 +305,13 @@ bool Interactor::run()
     using namespace MAA_PROJECT_INTERFACE_NS;
 
     // Configuration saves reload persisted fields without the derived controller type.
-    if (const auto* controller = find_current_controller()) {
-        config_.configuration().controller.type = controller->type;
+    const auto* controller = find_current_controller();
+    if (!controller) {
+        std::cout << "Selected controller is unavailable on this host. Please select another controller.\n";
+        LogError << "Selected controller unavailable" << VAR(config_.configuration().controller.name);
+        return false;
     }
+    config_.configuration().controller.type = controller->type;
 
     auto elevation_result = check_and_elevate_if_needed();
     if (elevation_result == ElevationResult::Failed) {
