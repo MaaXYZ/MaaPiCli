@@ -113,7 +113,9 @@ MaaFramework 支持 WebGPU 推理后端；官方依赖包不再提供 CoreML。M
 
 在项目的 `Adb` 设备菜单选择 **HarmonyOS device (HDC)**，然后输入自行安装的 HDC 可执行文件和设备序列号。可执行文件留空时使用 `PATH` 中的 `hdc`。序列号留空时，运行任务前 `hdc list targets` 必须恰好返回一台设备。项目流水线也需适配 HarmonyOS，例如 `StartApp` 的 `package` 填写 bundle 或 bundle/ability。
 
-在 Windows 上，可在 `Win32` 目标菜单选择 **Windows child desktop (RDP Provider)**。启动时如出现 Windows 授权或登录提示，请在主桌面完成操作。Provider 在子桌面截图和输入，不使用项目为主桌面窗口设置的匹配条件。CLI 只保存目标选择，不保存连接凭据。每次运行都会启动 Provider，结束后会停止 Provider 并断开子桌面，子桌面上已打开的应用会保留。
+在 Windows 上，可在 `Win32` 目标菜单选择 **Windows child desktop (RDP Provider)**。启动时如出现 Windows 授权或登录提示，请在主桌面完成操作。Provider 对整个子桌面截图和输入，不使用项目为主桌面窗口设置的匹配条件，也不支持 `BindTarget`。CLI 只保存目标选择，不保存连接凭据。每次运行都会启动 Provider，结束后会停止 Provider 并断开子桌面，子桌面上已打开的应用会保留。
+
+应用可以预先在子桌面打开，也可以由流水线的 `StartApp` 启动。在 `package` 中填写 Windows 命令行，含空格的可执行文件路径须用双引号括起。`StopApp` 的 `package` 则填写可执行文件名（如 `Example.exe`），只作用于子桌面会话。PI `pretask` 仍在 MaaPiCli 所在的主会话执行，不会把应用启动到子桌面。
 
 ## Linux 控制器
 

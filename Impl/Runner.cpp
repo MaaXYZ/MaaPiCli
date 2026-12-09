@@ -779,13 +779,14 @@ bool Runner::run(const RuntimeParam& param)
         return false;
     }
 
-    if (!MaaTaskerBindController(tasker_handle, controller_handle) || !MaaTaskerBindResource(tasker_handle, resource_handle)) {
-        LogError << "Failed to bind tasker";
+    // Resource loading can overlap the connection, but the IPC handshake must succeed before binding the tasker.
+    if (MaaControllerWait(controller_handle, cid) != MaaStatus_Succeeded) {
+        LogError << "Failed to connect controller";
         return false;
     }
 
-    if (MaaControllerWait(controller_handle, cid) != MaaStatus_Succeeded) {
-        LogError << "Failed to connect controller";
+    if (!MaaTaskerBindController(tasker_handle, controller_handle) || !MaaTaskerBindResource(tasker_handle, resource_handle)) {
+        LogError << "Failed to bind tasker";
         return false;
     }
 
