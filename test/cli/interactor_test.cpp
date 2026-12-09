@@ -170,7 +170,7 @@ void test_win32_bind_later()
         "successful setup should persist the first-run announcements");
     const auto runtime = configurator.generate_runtime();
     const auto* win32 = runtime ? std::get_if<RuntimeParam::Win32Param>(&runtime->controller_param) : nullptr;
-    require(win32 && !win32->hwnd, "a deferred controller must connect without a window");
+    require(win32 && !win32->hwnd && !win32->child_session, "a deferred controller must use Win32 without a window or child desktop");
     require(
         win32 && (win32->screencap & MaaWin32ScreencapMethod_DXGI_DesktopDup)
             && (win32->screencap & MaaWin32ScreencapMethod_DXGI_DesktopDup_Window),
@@ -246,9 +246,10 @@ void test_win32_child_desktop()
     Configurator saved;
     require(saved.load(root, user) && saved.check_configuration(), "the saved child desktop should reload");
     const auto runtime = saved.generate_runtime();
+    const auto* win32 = runtime ? std::get_if<RuntimeParam::Win32Param>(&runtime->controller_param) : nullptr;
     require(
-        runtime && std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(runtime->controller_param),
-        "the saved target should generate a child-session runtime regardless of the window filters");
+        win32 && win32->child_session && !win32->hwnd,
+        "the saved child desktop should use the Win32 runtime alternative without binding a host window");
     require(
         saved.configuration().win32.child_session && !saved.configuration().win32.bind_later && !saved.configuration().win32.hwnd,
         "the RDP target should replace rather than combine with previous target choices");
@@ -342,6 +343,15 @@ void test_hdc_device_target(const std::filesystem::path& fake_hdc)
         require(streams.output().str().find("configured-device") != std::string::npos, "the preview should show the selected serial");
         require(!std::filesystem::exists(root / "monitor.pid"), "selecting HDC should not connect to a device");
     }
+    {
+        Configurator config;
+        require(config.load(root, user) && config.check_configuration(), "the saved HDC target should reload");
+        const auto runtime = config.generate_runtime();
+        const auto* adb = runtime ? std::get_if<RuntimeParam::AdbParam>(&runtime->controller_param) : nullptr;
+        require(
+            adb && adb->harmonyos == Configuration::HarmonyOSDevice { hdc_path, "configured-device" },
+            "the saved HDC target should use the Adb runtime alternative with HarmonyOS selected");
+    }
     auto run_saved = [&](bool should_pass, std::string_view serial) {
         std::filesystem::remove(root / "monitor.pid");
         std::filesystem::remove(root / "last-key");
@@ -383,7 +393,9 @@ void test_hdc_device_target(const std::filesystem::path& fake_hdc)
         require(config.load(root, user) && config.check_configuration(), "the restored ADB target should reload");
         const auto runtime = config.generate_runtime();
         const auto* adb = runtime ? std::get_if<RuntimeParam::AdbParam>(&runtime->controller_param) : nullptr;
-        require(adb && adb->adb_path == "adb" && adb->address == "127.0.0.1:5555", "the runtime should use ADB after switching back");
+        require(
+            adb && !adb->harmonyos && adb->adb_path == "adb" && adb->address == "127.0.0.1:5555",
+            "the runtime should use ADB after switching back");
     }
     {
         StreamRedirector streams("1\n3\n\n\n8\n");

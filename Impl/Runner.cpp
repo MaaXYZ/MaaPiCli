@@ -557,8 +557,9 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
 
 bool Runner::run(const RuntimeParam& param)
 {
+    const auto* p_win32_param = std::get_if<RuntimeParam::Win32Param>(&param.controller_param);
 #ifndef _WIN32
-    if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.controller_param)) {
+    if (p_win32_param && p_win32_param->child_session) {
         std::cout << "Windows child desktop is only available on Windows. Please select another target.\n";
         return false;
     }
@@ -575,26 +576,28 @@ bool Runner::run(const RuntimeParam& param)
 #endif
     MaaController* controller_handle = nullptr;
     if (const auto* p_adb_param = std::get_if<RuntimeParam::AdbParam>(&param.controller_param)) {
-        RuntimeParam::AdbParam adb_param = reconfig_adb(*p_adb_param);
-        controller_handle = MaaAdbControllerCreate(
-            adb_param.adb_path.c_str(),
-            adb_param.address.c_str(),
-            adb_param.screencap,
-            adb_param.input,
-            adb_param.config.c_str(),
-            adb_param.agent_path.c_str());
-    }
-    else if (const auto* device = std::get_if<RuntimeParam::HarmonyOSParam>(&param.controller_param)) {
-        controller_handle = MaaHarmonyOSControllerCreate(
-            device->hdc_path.c_str(),
-            device->serial.c_str(),
-            MaaHarmonyOSScreencapMethod_Default,
-            MaaHarmonyOSInputMethod_Default,
-            "{}",
-            "");
+        if (const auto& device = p_adb_param->harmonyos) {
+            controller_handle = MaaHarmonyOSControllerCreate(
+                device->hdc_path.c_str(),
+                device->serial.c_str(),
+                MaaHarmonyOSScreencapMethod_Default,
+                MaaHarmonyOSInputMethod_Default,
+                "{}",
+                "");
+        }
+        else {
+            RuntimeParam::AdbParam adb_param = reconfig_adb(*p_adb_param);
+            controller_handle = MaaAdbControllerCreate(
+                adb_param.adb_path.c_str(),
+                adb_param.address.c_str(),
+                adb_param.screencap,
+                adb_param.input,
+                adb_param.config.c_str(),
+                adb_param.agent_path.c_str());
+        }
     }
 #ifdef _WIN32
-    else if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.controller_param)) {
+    else if (p_win32_param && p_win32_param->child_session) {
         auto* connection = MaaStringBufferCreate();
         if (!connection) {
             LogError << "Failed to allocate the Windows child desktop connection buffer";
@@ -623,7 +626,7 @@ bool Runner::run(const RuntimeParam& param)
         controller_handle =
             MaaIOSControllerCreate(p_ios_param->udid.c_str(), p_ios_param->screencap, p_ios_param->connection, p_ios_param->config.c_str());
     }
-    else if (const auto* p_win32_param = std::get_if<RuntimeParam::Win32Param>(&param.controller_param)) {
+    else if (p_win32_param) {
         controller_handle =
             MaaWin32ControllerCreate(p_win32_param->hwnd, p_win32_param->screencap, p_win32_param->mouse, p_win32_param->keyboard);
     }

@@ -1766,7 +1766,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     switch (controller.type) {
     case InterfaceData::Controller::Type::Adb: {
         if (config_.adb.harmonyos) {
-            runtime.controller_param = *config_.adb.harmonyos;
+            runtime.controller_param = RuntimeParam::AdbParam { .harmonyos = config_.adb.harmonyos };
             break;
         }
         RuntimeParam::AdbParam adb;
@@ -1829,7 +1829,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     case InterfaceData::Controller::Type::Win32: {
         if (config_.win32.child_session) {
-            runtime.controller_param = RuntimeParam::Win32ChildSessionParam { };
+            runtime.controller_param = RuntimeParam::Win32Param { .child_session = true };
             break;
         }
         RuntimeParam::Win32Param win32;

@@ -653,8 +653,6 @@ struct Configuration
 
 struct RuntimeParam
 {
-    using HarmonyOSParam = Configuration::HarmonyOSDevice;
-
     // 分辨率设置，四者互斥
     struct DisplayConfig
     {
@@ -673,6 +671,7 @@ struct RuntimeParam
         MaaAdbInputMethod input = MaaAdbInputMethod_None;
         std::string config;
         std::string agent_path;
+        std::optional<Configuration::HarmonyOSDevice> harmonyos; // Use HDC instead of ADB when set.
     };
 
     struct CustomParam
@@ -689,16 +688,13 @@ struct RuntimeParam
         std::string config;
     };
 
-    struct Win32ChildSessionParam
-    {
-    };
-
     struct Win32Param
     {
         void* hwnd = nullptr;
         MaaWin32ScreencapMethod screencap = MaaWin32ScreencapMethod_None;
         MaaWin32InputMethod mouse = MaaWin32InputMethod_None;
         MaaWin32InputMethod keyboard = MaaWin32InputMethod_None;
+        bool child_session = false; // Use the RDP Provider instead of hwnd and the host Win32 methods.
     };
 
     struct MacOSParam
@@ -757,18 +753,7 @@ struct RuntimeParam
         std::filesystem::path cwd;
     };
 
-    std::variant<
-        std::monostate,
-        AdbParam,
-        IOSParam,
-        Win32Param,
-        MacOSParam,
-        PlayCoverParam,
-        GamepadParam,
-        LinuxParam,
-        CustomParam,
-        HarmonyOSParam,
-        Win32ChildSessionParam>
+    std::variant<std::monostate, AdbParam, IOSParam, Win32Param, MacOSParam, PlayCoverParam, GamepadParam, LinuxParam, CustomParam>
         controller_param;
     std::vector<std::filesystem::path> resource_path;
     size_t primary_resource_count = 0; // resource.path 加载数量，加载完成后、附加资源前校验 hash
