@@ -36,6 +36,7 @@
 #include "MaaUtils/Platform.h"
 #include "MaaUtils/ScopeLeave.hpp"
 #include "MaaUtils/StringMisc.hpp"
+#include "MacOSInput.h"
 #include "ProjectInterface/Parser.h"
 #include "SecretStore.h"
 
@@ -312,20 +313,6 @@ MaaMacOSScreencapMethod parse_macos_screencap_method(const std::string& method)
         return it->second;
     }
     return MaaMacOSScreencapMethod_None;
-}
-
-MaaMacOSInputMethod parse_macos_input_method(const std::string& method)
-{
-    static const std::unordered_map<std::string, MaaMacOSInputMethod> mapping = {
-        { "GlobalEvent", MaaMacOSInputMethod_GlobalEvent },
-        { "PostToPid", MaaMacOSInputMethod_PostToPid },
-        { "Gesture", MaaMacOSInputMethod_Gesture },
-    };
-
-    if (auto it = mapping.find(method); it != mapping.end()) {
-        return it->second;
-    }
-    return MaaMacOSInputMethod_None;
 }
 
 MaaIOSScreencapMethod parse_ios_screencap_method(const std::string& method)
@@ -1878,12 +1865,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
             macos.screencap = MaaMacOSScreencapMethod_ScreenCaptureKit;
         }
 
-        if (!controller.macos.input.empty()) {
-            macos.input = parse_macos_input_method(controller.macos.input);
-        }
-        if (macos.input == MaaMacOSInputMethod_None) {
-            macos.input = MaaMacOSInputMethod_GlobalEvent;
-        }
+        macos.input = MaaPiCliMacOSInput::resolve(controller.macos.input, config_.macos.input).value;
 
         runtime.controller_param = std::move(macos);
     } break;

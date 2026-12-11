@@ -28,6 +28,7 @@
 #include "MaaUtils/Encoding.h"
 #include "MaaUtils/Logger.h"
 #include "MaaUtils/Platform.h"
+#include "MacOSInput.h"
 #include "ProjectInterface/Parser.h"
 #include "ProjectInterface/Runner.h"
 #include "TerminalText.h"
@@ -358,7 +359,11 @@ bool Interactor::run()
         if (!check_macos_window()) {
             return false;
         }
-        std::get<RuntimeParam::MacOSParam>(runtime->controller_param).window_id = config_.configuration().macos.window_id;
+        const auto& macos = config_.configuration().macos;
+        auto& param = std::get<RuntimeParam::MacOSParam>(runtime->controller_param);
+        param.window_id = macos.window_id;
+        // Reselecting the window can also update the local input method.
+        param.input = MaaPiCliMacOSInput::resolve(controller->macos.input, macos.input).value;
         if (!save_config()) {
             return false;
         }
@@ -424,13 +429,16 @@ void Interactor::print_config()
         break;
     case InterfaceData::Controller::Type::MacOS: {
         const auto& macos = config_.configuration().macos;
+        const auto* controller = find_current_controller();
+        const auto input =
+            MaaPiCliMacOSInput::resolve(controller ? std::string_view(controller->macos.input) : std::string_view(), macos.input);
         std::cout << MAA_NS::utf8_to_crt(
             std::format(
                 "\t\tWindow ID: {}\n\t\tTitle: {}\n\t\tScreencap: {}\n\t\tInput: {}\n",
                 macos.window_id,
                 macos.title,
                 macos.screencap,
-                macos.input));
+                input.name));
     } break;
     case InterfaceData::Controller::Type::PlayCover: {
         const auto& pc = config_.configuration().playcover;
@@ -1418,14 +1426,8 @@ bool Interactor::select_macos(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Con
         mac.screencap = macos_config.screencap;
     }
 
-    // Use input_method from interface.json if available
-    if (!macos_config.input.empty() && mac.input.empty()) {
-        mac.input = macos_config.input;
-    }
-
     // Default values
     std::string default_screencap = mac.screencap.empty() ? "ScreenCaptureKit" : mac.screencap;
-    std::string default_input = mac.input.empty() ? "GlobalEvent" : mac.input;
 
     // Ask for screencap_method
     auto buffer = read_line(std::format("Screencap method [{}]: ", default_screencap));
@@ -1436,14 +1438,24 @@ bool Interactor::select_macos(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Con
 
     mac.screencap = buffer->empty() ? default_screencap : *buffer;
 
-    // Ask for input_method
-    buffer = read_line(std::format("Input method [{}]: ", default_input));
-    if (!buffer) {
-        input_aborted_ = true;
-        return false;
+    const auto default_input = MaaPiCliMacOSInput::resolve(macos_config.input, mac.input).name;
+    if (!macos_config.input.empty()) {
+        std::cout << std::format("Input method: {} (set by the project)\n", default_input);
     }
-
-    mac.input = buffer->empty() ? default_input : *buffer;
+    else {
+        while (true) {
+            buffer = read_line(std::format("Input method (GlobalEvent, PostToPid, Gesture) [{}]: ", default_input));
+            if (!buffer) {
+                input_aborted_ = true;
+                return false;
+            }
+            if (buffer->empty() || MaaPiCliMacOSInput::find(*buffer)) {
+                mac.input = buffer->empty() ? std::string(default_input) : std::move(*buffer);
+                break;
+            }
+            std::cout << "Unknown macOS input method.\n";
+        }
+    }
     std::cout << "\n";
 
     return true;

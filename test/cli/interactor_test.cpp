@@ -431,17 +431,44 @@ void test_macos_input_methods()
     config.controller.type = InterfaceData::Controller::Type::MacOS;
     config.resource = "default";
     config.task.emplace_back().name = "run";
-    const std::pair<const char*, MaaMacOSInputMethod> methods[] = {
-        { "native-ios", MaaMacOSInputMethod_Gesture },
-        { "background", MaaMacOSInputMethod_PostToPid },
-        { "foreground", MaaMacOSInputMethod_GlobalEvent },
-        { "default-input", MaaMacOSInputMethod_GlobalEvent },
+
+    struct InputCase
+    {
+        const char* controller;
+        const char* local;
+        MaaMacOSInputMethod method;
+        const char* preview;
     };
-    for (const auto& [name, method] : methods) {
-        config.controller.name = name;
-        const auto runtime = configurator.generate_runtime();
+
+    const InputCase cases[] = {
+        { "native-ios", "GlobalEvent", MaaMacOSInputMethod_Gesture, "Gesture" },
+        { "background", "Gesture", MaaMacOSInputMethod_PostToPid, "PostToPid" },
+        { "foreground", "Gesture", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
+        { "default-input", "Gesture", MaaMacOSInputMethod_Gesture, "Gesture" },
+        { "default-input", "", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
+        { "default-input", "unknown", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
+    };
+    for (const auto& [controller, local, method, preview] : cases) {
+        config.controller.name = controller;
+        config.macos.input = local;
+        const auto user = unique_temp_directory();
+        require(configurator.save(user), "the macOS input preference should save");
+        Configurator restored;
+        require(restored.load(root, user), "the saved macOS input preference should reload");
+        const auto runtime = restored.generate_runtime();
         const auto* macos = runtime ? std::get_if<RuntimeParam::MacOSParam>(&runtime->controller_param) : nullptr;
-        require(macos && macos->input == method, std::string("the macOS runtime input method should match controller ") + name);
+        const std::string description = std::string(controller) + " with local input '" + local + "'";
+        require(macos && macos->input == method, "the macOS runtime should resolve " + description);
+        {
+            StreamRedirector redirector;
+            Interactor interactor(user);
+            require(interactor.load(root), "the CLI should load " + description);
+            interactor.print_config();
+            require(
+                redirector.output().str().find(std::string("Input: ") + preview + "\n") != std::string::npos,
+                "the preview should match the runtime input method for " + description);
+        }
+        std::filesystem::remove_all(user);
     }
     std::filesystem::remove_all(root);
 }
