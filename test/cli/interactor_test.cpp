@@ -409,6 +409,43 @@ void test_hdc_device_target(const std::filesystem::path& fake_hdc)
     std::filesystem::remove_all(root);
 }
 
+void test_macos_input_methods()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    std::filesystem::create_directories(root);
+    std::ofstream(root / "interface.json") << R"({
+        "interface_version": 2,
+        "controller": [
+            {"name":"native-ios","type":"MacOS","macos":{"input":"Gesture"}},
+            {"name":"background","type":"MacOS","macos":{"input":"PostToPid"}},
+            {"name":"foreground","type":"MacOS","macos":{"input":"GlobalEvent"}},
+            {"name":"default-input","type":"MacOS"}
+        ],
+        "resource": [{"name":"default","path":["resource"]}],
+        "task": [{"name":"run","entry":"Run"}]
+    })";
+    Configurator configurator;
+    require(configurator.load(root, root / "user"), "macOS input methods should load from interface.json");
+    auto& config = configurator.configuration();
+    config.controller.type = InterfaceData::Controller::Type::MacOS;
+    config.resource = "default";
+    config.task.emplace_back().name = "run";
+    const std::pair<const char*, MaaMacOSInputMethod> methods[] = {
+        { "native-ios", MaaMacOSInputMethod_Gesture },
+        { "background", MaaMacOSInputMethod_PostToPid },
+        { "foreground", MaaMacOSInputMethod_GlobalEvent },
+        { "default-input", MaaMacOSInputMethod_GlobalEvent },
+    };
+    for (const auto& [name, method] : methods) {
+        config.controller.name = name;
+        const auto runtime = configurator.generate_runtime();
+        const auto* macos = runtime ? std::get_if<RuntimeParam::MacOSParam>(&runtime->controller_param) : nullptr;
+        require(macos && macos->input == method, std::string("the macOS runtime input method should match controller ") + name);
+    }
+    std::filesystem::remove_all(root);
+}
+
 void test_linux_capture_methods()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
@@ -852,6 +889,7 @@ int main(int argc, char** argv)
     const std::filesystem::path fixture_dir = MAAPICLI_TEST_FIXTURE_DIR;
     test_custom_controller();
     test_win32_bind_later();
+    test_macos_input_methods();
     test_linux_capture_methods();
     test_preset_controller_filter(fixture_dir.parent_path() / "pi_extensions");
     test_path_inputs_and_agent_environment(fixture_dir.parent_path() / "pi_extensions");

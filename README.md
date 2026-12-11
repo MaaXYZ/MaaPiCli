@@ -143,6 +143,14 @@ CLI 可组合以下 Linux 截图和输入方式：
 
 ## macOS 控制器
 
+在 Apple 芯片 Mac 上，项目可为直接在 macOS 上运行的原生 iOS 应用配置实验性的手势输入，无需 PlayCover。请在 `interface.json` 的 `controller` 数组中声明 `MacOS` 控制器，并将其 `macos.input` 设为 `Gesture`。
+
+```json
+{"name":"Native iOS App","type":"MacOS","macos":{"input":"Gesture"}}
+```
+
+请授予辅助功能权限及截图所需的屏幕录制权限。手势仅支持单触点（`contact=0`），`MultiSwipe` 只能包含一条路径，不支持 `Scroll` 或仅悬停移动（`only_hover: true`）。该模式依赖 macOS 私有 API，滑动表现和系统兼容性可能变化。不设置 `macos.input` 时仍使用 `GlobalEvent`。详见 [MaaFramework 控制方式说明](https://github.com/MaaXYZ/MaaFramework/blob/v6.1.0-beta.2/docs/zh_cn/2.4-%E6%8E%A7%E5%88%B6%E6%96%B9%E5%BC%8F%E8%AF%B4%E6%98%8E.md#macos-input)。
+
 macOS 控制器会在所选 `pretask` 执行完成后，确认已保存的 `macos.window_id` 仍在当前窗口列表中，再用它恢复连接；每个 pretask 在本次运行中只执行一次。`macos.title` 可以为空：隐藏标题栏的窗口也可能没有标题，`-d` 运行不会因此再次要求选择窗口。窗口 ID 缺失或已失效时，使用配置的标题正则重新选择；未配置正则时会提示输入，`^$` 可匹配空标题。重新选择后的 ID 会用于实际控制器并保存到配置。pretask 失败、取消或选择失败会停止本次运行，并保留原配置。
 
 如果 pretask 负责启动应用或重建窗口，应等待窗口准备就绪后退出。
