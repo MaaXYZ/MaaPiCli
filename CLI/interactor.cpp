@@ -442,8 +442,9 @@ void Interactor::print_config()
     } break;
     case InterfaceData::Controller::Type::PlayCover: {
         const auto& pc = config_.configuration().playcover;
-        if (!pc.address.empty() && !pc.uuid.empty()) {
-            std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n\t\t{}\n", pc.address, pc.uuid));
+        if (const auto* controller = find_current_controller(); controller && !pc.address.empty()) {
+            const auto uuid = controller->playcover.resolved_uuid();
+            std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n\t\t{}\n", pc.address, MaaPiCliTerminal::sanitize(uuid)));
         }
         if (!kPlayCoverSupported) {
             std::cout << "\t\t(PlayCover is only available on macOS)\n";
@@ -943,14 +944,24 @@ bool Interactor::select_adb_auto_detect()
 
 bool Interactor::select_adb_manual_input()
 {
-    auto adb_path = read_line("Please input ADB path: ");
+    auto read_required = [](std::string_view field) -> std::optional<std::string> {
+        while (auto value = read_line(std::format("Please input {}: ", field))) {
+            if (value->find_first_not_of(" \t\r\n\v\f") != std::string::npos) {
+                return value;
+            }
+            std::cout << field << " cannot be empty.\n";
+        }
+        return std::nullopt;
+    };
+
+    auto adb_path = read_required("ADB path");
     if (!adb_path) {
         input_aborted_ = true;
         return false;
     }
     std::cout << "\n";
 
-    auto adb_address = read_line("Please input ADB address: ");
+    auto adb_address = read_required("ADB address");
     if (!adb_address) {
         input_aborted_ = true;
         return false;
@@ -971,11 +982,6 @@ bool Interactor::select_playcover(const MAA_PROJECT_INTERFACE_NS::InterfaceData:
 
     auto& pc = config_.configuration().playcover;
 
-    // Use uuid from interface.json if available
-    if (!playcover_config.uuid.empty() && pc.uuid.empty()) {
-        pc.uuid = playcover_config.uuid;
-    }
-
     // Default address if not configured
     std::string default_address = pc.address.empty() ? "127.0.0.1:1717" : pc.address;
 
@@ -987,6 +993,7 @@ bool Interactor::select_playcover(const MAA_PROJECT_INTERFACE_NS::InterfaceData:
     }
 
     pc.address = buffer->empty() ? default_address : *buffer;
+    pc.uuid = playcover_config.uuid;
     std::cout << "\n";
 
     return true;

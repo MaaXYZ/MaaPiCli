@@ -1874,7 +1874,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
         RuntimeParam::PlayCoverParam playcover;
 
         playcover.address = config_.playcover.address;
-        playcover.uuid = config_.playcover.uuid.empty() ? "maa.playcover" : config_.playcover.uuid;
+        playcover.uuid = controller.playcover.resolved_uuid();
 
         if (playcover.address.empty()) {
             LogError << "PlayCover address is empty";

@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <variant>
 #include <vector>
@@ -63,6 +64,8 @@ struct InterfaceData
         {
             std::string address;
             std::string uuid;
+
+            std::string_view resolved_uuid() const { return uuid.empty() ? std::string_view("maa.playcover") : std::string_view(uuid); }
 
             MEO_JSONIZATION(MEO_OPT address, MEO_OPT uuid);
         };
@@ -667,9 +670,9 @@ struct RuntimeParam
         std::string name;
         std::string adb_path;
         std::string address;
-        MaaAdbScreencapMethod screencap = MaaAdbScreencapMethod_None;
-        MaaAdbInputMethod input = MaaAdbInputMethod_None;
-        std::string config;
+        MaaAdbScreencapMethod screencap = MaaAdbScreencapMethod_Default;
+        MaaAdbInputMethod input = MaaAdbInputMethod_Default;
+        std::string config = "{}";
         std::string agent_path;
         std::optional<Configuration::HarmonyOSDevice> harmonyos; // Use HDC instead of ADB when set.
     };

@@ -445,7 +445,7 @@ bool run_pretask_process(const RuntimeParam::Pretask& pretask)
 
 }
 
-RuntimeParam::AdbParam reconfig_adb(const RuntimeParam::AdbParam& raw)
+std::optional<RuntimeParam::AdbParam> detect_adb(const RuntimeParam::AdbParam& saved)
 {
     auto list_handle = MaaToolkitAdbDeviceListCreate();
     OnScopeLeave([&]() { MaaToolkitAdbDeviceListDestroy(list_handle); });
@@ -456,29 +456,21 @@ RuntimeParam::AdbParam reconfig_adb(const RuntimeParam::AdbParam& raw)
     for (size_t i = 0; i < size; ++i) {
         auto device_handle = MaaToolkitAdbDeviceListAt(list_handle, i);
 
-        std::string name = MaaToolkitAdbDeviceGetName(device_handle);
-        std::string path = MaaToolkitAdbDeviceGetAdbPath(device_handle);
-
-        if (name != raw.name || path != raw.adb_path) {
+        if (saved.adb_path != MaaToolkitAdbDeviceGetAdbPath(device_handle)
+            || saved.address != MaaToolkitAdbDeviceGetAddress(device_handle)) {
             continue;
         }
 
-        LogInfo << "Reconfigure ADB Param" << VAR(name) << VAR(path);
-
-        std::string new_address = MaaToolkitAdbDeviceGetAddress(device_handle);
-        if (raw.address != new_address) {
-            LogInfo << "ADB Address changed" << VAR(raw.address) << VAR(new_address);
-        }
-
-        RuntimeParam::AdbParam new_param = raw;
-        new_param.address = new_address;
+        RuntimeParam::AdbParam new_param = saved;
+        new_param.name = MaaToolkitAdbDeviceGetName(device_handle);
         new_param.input = MaaToolkitAdbDeviceGetInputMethods(device_handle);
         new_param.screencap = MaaToolkitAdbDeviceGetScreencapMethods(device_handle);
         new_param.config = MaaToolkitAdbDeviceGetConfig(device_handle);
+        LogInfo << "Using detected ADB parameters" << VAR(new_param.name) << VAR(new_param.address);
         return new_param;
     }
 
-    return raw;
+    return std::nullopt;
 }
 
 std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
@@ -557,6 +549,19 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
 
 bool Runner::run(const RuntimeParam& param)
 {
+    const auto* p_adb_param = std::get_if<RuntimeParam::AdbParam>(&param.controller_param);
+    if (p_adb_param && !p_adb_param->harmonyos) {
+        constexpr std::string_view whitespace = " \t\r\n\v\f";
+        if (p_adb_param->adb_path.find_first_not_of(whitespace) == std::string::npos) {
+            LogError << "ADB path is empty. Select an ADB device or enter its path and address.";
+            return false;
+        }
+        if (p_adb_param->address.find_first_not_of(whitespace) == std::string::npos) {
+            LogError << "ADB address is empty. Select an ADB device or enter its path and address.";
+            return false;
+        }
+    }
+
     const auto* p_win32_param = std::get_if<RuntimeParam::Win32Param>(&param.controller_param);
 #ifndef _WIN32
     if (p_win32_param && p_win32_param->child_session) {
@@ -575,7 +580,8 @@ bool Runner::run(const RuntimeParam& param)
         MaaToolkitWin32ChildSessionDestroy);
 #endif
     MaaController* controller_handle = nullptr;
-    if (const auto* p_adb_param = std::get_if<RuntimeParam::AdbParam>(&param.controller_param)) {
+    bool saved_adb_target_not_detected = false;
+    if (p_adb_param) {
         if (const auto& device = p_adb_param->harmonyos) {
             controller_handle = MaaHarmonyOSControllerCreate(
                 device->hdc_path.c_str(),
@@ -586,7 +592,9 @@ bool Runner::run(const RuntimeParam& param)
                 "");
         }
         else {
-            RuntimeParam::AdbParam adb_param = reconfig_adb(*p_adb_param);
+            const auto detected = detect_adb(*p_adb_param);
+            saved_adb_target_not_detected = !detected;
+            const auto& adb_param = detected ? *detected : *p_adb_param;
             controller_handle = MaaAdbControllerCreate(
                 adb_param.adb_path.c_str(),
                 adb_param.address.c_str(),
@@ -782,6 +790,11 @@ bool Runner::run(const RuntimeParam& param)
     // Resource loading can overlap the connection, but the IPC handshake must succeed before binding the tasker.
     if (MaaControllerWait(controller_handle, cid) != MaaStatus_Succeeded) {
         LogError << "Failed to connect controller";
+        if (saved_adb_target_not_detected) {
+            LogError
+                << "The saved ADB target was not detected and could not be reached. Re-select the device or check its ADB path and address."
+                << VAR(p_adb_param->adb_path) << VAR(p_adb_param->address);
+        }
         return false;
     }
 
