@@ -306,7 +306,6 @@ bool Interactor::run()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
 
-    // Configuration saves reload persisted fields without the derived controller type.
     const auto* controller = find_current_controller();
     if (!controller) {
         std::cout << "Selected controller is unavailable on this host. Please select another controller.\n";

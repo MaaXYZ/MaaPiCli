@@ -1461,7 +1461,10 @@ void merge_local_changes(const Configuration& baseline, const Configuration& loc
         }
     };
 
-    merge_field(&Configuration::controller);
+    // Only the name is persisted. Resolving the PI type is not an edit to the user's selection.
+    if (local.controller.name != baseline.controller.name) {
+        persisted.controller.name = local.controller.name;
+    }
     merge_field(&Configuration::adb);
     merge_field(&Configuration::ios);
     // Native window handles are only valid in this session.
@@ -1580,6 +1583,10 @@ bool Configurator::save(const std::filesystem::path& user_dir)
     }
 
     merge_local_changes(loaded_config_, config_, persisted_config);
+    const auto controller = std::ranges::find(data_.controller, persisted_config.controller.name, &InterfaceData::Controller::name);
+    if (controller != data_.controller.end()) {
+        persisted_config.controller.type = controller->type;
+    }
 
     auto stored_config = persisted_config;
     if (!transform_stored_passwords(data_.option, stored_config, SecretStore::encrypt)) {

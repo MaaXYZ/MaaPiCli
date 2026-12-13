@@ -1297,7 +1297,7 @@ int main(int argc, char** argv)
             std::ofstream interface_stream(resource_dir / "interface.json");
             interface_stream << R"json({
     "interface_version": 2,
-    "controller": [ { "name": "adb-controller", "type": "Adb" } ],
+    "controller": [ { "name": "ios", "type": "IOS" }, { "name": "pad", "type": "Gamepad" } ],
     "resource": [
         { "name": "default-resource", "path": [ "resource" ] },
         { "name": "other-resource", "path": [ "resource" ] }
@@ -1311,7 +1311,7 @@ int main(int argc, char** argv)
         {
             std::ofstream config_stream(user_dir / "config" / "maa_pi_config.json");
             config_stream << R"json({
-    "controller": { "name": "adb-controller" },
+    "controller": { "name": "ios" },
     "resource": "default-resource",
     "task": [],
     "last_welcome": [ "old-welcome" ],
@@ -1323,13 +1323,18 @@ int main(int argc, char** argv)
         MAA_PROJECT_INTERFACE_NS::Configurator first;
         MAA_PROJECT_INTERFACE_NS::Configurator second;
         require(first.load(resource_dir, user_dir), "the first concurrent-save fixture should load");
-        require(second.load(resource_dir, user_dir), "the second concurrent-save fixture should load");
+        require(second.load(resource_dir, user_dir) && second.check_configuration(), "the second concurrent-save fixture should load");
+        first.configuration().controller.name = "pad";
 
         first.configuration().resource = "other-resource";
         require(first.save(user_dir), "the first local configuration edit should save");
 
         second.configuration().task.emplace_back(MAA_PROJECT_INTERFACE_NS::Configuration::Task { .name = "local-task" });
         require(second.save(user_dir), "the second local configuration edit should save");
+        require(
+            second.configuration().controller.name == "pad"
+                && second.configuration().controller.type == MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Type::Gamepad,
+            "resolving the previous iOS type must not overwrite a concurrent controller selection");
 
         const auto changed = second.update_welcome_snapshots(user_dir, { "Welcome update" }, { "Welcome update" });
         require(changed.has_value() && *changed, "the changed welcome snapshot should save");
@@ -1683,7 +1688,7 @@ int main(int argc, char** argv)
         legacy["ios"]["config"] = json::object { { "server_port", 12345 } };
         std::ofstream(ios_user_dir / "config/maa_pi_config.json") << legacy.to_string();
         {
-            StreamRedirector redirector("1\n8\n");
+            StreamRedirector redirector("1\n1\n8\n");
             Interactor cli(ios_user_dir);
             require(cli.load(resource_dir) && cli.interact(), "use the project iOS target without further prompts");
             const auto output = redirector.output().str();
@@ -1692,6 +1697,10 @@ int main(int argc, char** argv)
                     && output.find("Screencap: Stream") != std::string::npos && output.find("Choose connection method") == std::string::npos
                     && output.find("Choose device action") == std::string::npos,
                 "preview the declared iOS settings");
+            const auto last_preview = output.rfind("### Current configuration ###");
+            require(
+                last_preview != std::string::npos && output.find("UDID: test-iphone", last_preview) != std::string::npos,
+                "repeated saves must preserve the iOS controller type in the preview");
         }
         Configurator restored;
         require(restored.load(resource_dir, ios_user_dir), "reload iOS configuration");
