@@ -259,6 +259,8 @@ MaaWin32ScreencapMethod parse_win32_screencap_method(const std::string& method)
         { "DXGI_DesktopDup_Window", MaaWin32ScreencapMethod_DXGI_DesktopDup_Window },
         { "PrintWindow", MaaWin32ScreencapMethod_PrintWindow },
         { "ScreenDC", MaaWin32ScreencapMethod_ScreenDC },
+        { "Foreground", MaaWin32ScreencapMethod_Foreground },
+        { "Background", MaaWin32ScreencapMethod_Background },
     };
 
     if (auto it = mapping.find(method); it != mapping.end()) {
@@ -356,7 +358,6 @@ MaaLinuxScreencapMethod parse_linux_screencap_method(const std::string& method)
     static const std::unordered_map<std::string, MaaLinuxScreencapMethod> mapping = {
         { "Wlr", MaaLinuxScreencapMethod_Wlr },
         { "ExtImage", MaaLinuxScreencapMethod_ExtImage },
-        { "Weston", MaaLinuxScreencapMethod_Weston },
         { "PipeWire", MaaLinuxScreencapMethod_PipeWire },
     };
 
@@ -1462,38 +1463,14 @@ void merge_local_changes(const Configuration& baseline, const Configuration& loc
 
     merge_field(&Configuration::controller);
     merge_field(&Configuration::adb);
-    auto merge_ios_field = [&]<typename Field>(Field Configuration::IOSConfig::* field) {
-        if (local.ios.*field != baseline.ios.*field) {
-            persisted.ios.*field = local.ios.*field;
-        }
-    };
-    merge_ios_field(&Configuration::IOSConfig::udid);
-    merge_ios_field(&Configuration::IOSConfig::connection);
-    merge_ios_field(&Configuration::IOSConfig::screencap);
-    for (const auto& [key, value] : baseline.ios.config) {
-        if (!local.ios.config.contains(key)) {
-            persisted.ios.config.erase(key);
-        }
-    }
-    for (const auto& [key, value] : local.ios.config) {
-        if (!baseline.ios.config.contains(key) || baseline.ios.config.at(key) != value) {
-            persisted.ios.config[key] = value;
-        }
-    }
-    if (local.win32.bind_later != baseline.win32.bind_later || local.win32.child_session != baseline.win32.child_session) {
-        persisted.win32.child_session = local.win32.child_session;
-        persisted.win32.bind_later = local.win32.bind_later;
-    }
-    if (persisted.controller.name == local.controller.name && !persisted.win32.bind_later && !local.win32.bind_later
-        && !persisted.win32.child_session && !local.win32.child_session) {
-        // HWNDs are process-local. Keep the selected window across saves in this session.
-        persisted.win32.hwnd = local.win32.hwnd;
-        persisted.win32.class_name = local.win32.class_name;
-        persisted.win32.window_name = local.win32.window_name;
+    merge_field(&Configuration::ios);
+    // Native window handles are only valid in this session.
+    if (persisted.controller.name == local.controller.name) {
+        persisted.win32 = local.win32;
+        persisted.gamepad = local.gamepad;
     }
     merge_field(&Configuration::macos);
     merge_field(&Configuration::playcover);
-    merge_field(&Configuration::gamepad);
     merge_field(&Configuration::lnx);
     merge_field(&Configuration::resource);
     merge_field(&Configuration::task);
@@ -1753,16 +1730,11 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     switch (controller.type) {
     case InterfaceData::Controller::Type::Adb: {
-        if (config_.adb.harmonyos) {
-            runtime.controller_param = RuntimeParam::AdbParam { .harmonyos = config_.adb.harmonyos };
-            break;
-        }
         RuntimeParam::AdbParam adb;
 
         adb.name = config_.adb.name;
         adb.adb_path = config_.adb.adb_path;
         adb.address = config_.adb.address;
-        adb.modavd = config_.adb.modavd;
         adb.agent_path = MaaNS::path_to_utf8_string(resource_dir_ / "MaaAgentBinary");
 
         runtime.controller_param = std::move(adb);
@@ -1778,25 +1750,14 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     case InterfaceData::Controller::Type::IOS: {
         RuntimeParam::IOSParam ios;
-        ios.udid = config_.ios.udid.empty() ? controller.ios.udid : config_.ios.udid;
-        const auto& connection = config_.ios.connection.empty() ? controller.ios.connection : config_.ios.connection;
-        if (connection.empty() || connection == "Auto") {
-            ios.connection = MaaIOSConnectionMethod_Auto;
-        }
-        else if (connection == "USB") {
-            ios.connection = MaaIOSConnectionMethod_USB;
-        }
-        else if (connection == "WiFi") {
-            ios.connection = MaaIOSConnectionMethod_WiFi;
-        }
-        else {
-            LogError << "Invalid iOS connection method" << VAR(connection);
+        ios.udid = controller.ios.udid.empty() ? config_.ios.udid : controller.ios.udid;
+        const auto connection = controller.ios.connection_method();
+        if (!connection) {
+            LogError << "Invalid iOS connection method" << VAR(controller.ios.connection);
             return std::nullopt;
         }
+        ios.connection = *connection;
         auto options = controller.ios.config;
-        for (const auto& [key, value] : config_.ios.config) {
-            options[key] = value;
-        }
         if (ios.connection == MaaIOSConnectionMethod_USB) {
             options.erase("wifi_address");
         }
@@ -1805,7 +1766,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
             LogError << "iOS device UDID is empty";
             return std::nullopt;
         }
-        const auto& screencap = config_.ios.screencap.empty() ? controller.ios.screencap : config_.ios.screencap;
+        const auto& screencap = controller.ios.screencap;
         if (!screencap.empty()) {
             ios.screencap = parse_ios_screencap_method(screencap);
             if (ios.screencap == MaaIOSScreencapMethod_None) {
@@ -1817,13 +1778,9 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     } break;
 
     case InterfaceData::Controller::Type::Win32: {
-        if (config_.win32.child_session) {
-            runtime.controller_param = RuntimeParam::Win32Param { .child_session = true };
-            break;
-        }
         RuntimeParam::Win32Param win32;
 
-        win32.hwnd = config_.win32.bind_later ? nullptr : config_.win32.hwnd;
+        win32.hwnd = config_.win32.hwnd;
 
         // v2: parse from config, use default if not specified or invalid
         if (!controller.win32.screencap.empty()) {
@@ -1863,7 +1820,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
             macos.screencap = MaaMacOSScreencapMethod_ScreenCaptureKit;
         }
 
-        macos.input = MaaPiCliMacOSInput::resolve(controller.macos.input, config_.macos.input).value;
+        macos.input = MaaPiCliMacOSInput::resolve(controller.macos.input).value;
 
         runtime.controller_param = std::move(macos);
     } break;
@@ -1885,11 +1842,11 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     case InterfaceData::Controller::Type::Gamepad: {
         RuntimeParam::GamepadParam gamepad;
 
-        gamepad.hwnd = config_.gamepad.hwnd;
-        gamepad.gamepad_type =
-            parse_gamepad_type(config_.gamepad.gamepad_type.empty() ? controller.gamepad.gamepad_type : config_.gamepad.gamepad_type);
-
-        if (!controller.gamepad.screencap.empty()) {
+        gamepad.gamepad_type = parse_gamepad_type(controller.gamepad.gamepad_type);
+        if (!controller.gamepad.class_regex.empty() || !controller.gamepad.window_regex.empty()) {
+            gamepad.hwnd = config_.gamepad.hwnd;
+        }
+        if (gamepad.hwnd && !controller.gamepad.screencap.empty()) {
             gamepad.screencap = parse_win32_screencap_method(controller.gamepad.screencap);
         }
         if (gamepad.screencap == MaaWin32ScreencapMethod_None && gamepad.hwnd != nullptr) {
@@ -1919,7 +1876,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
             lnx.input = MaaLinuxInputMethod_Wlr;
         }
 
-        lnx.wlr_socket_path = config_.lnx.wlr_socket_path.empty() ? controller.lnx.wlr_socket_path : config_.lnx.wlr_socket_path;
+        lnx.wlr_socket_path = controller.lnx.wlr_socket_path.empty() ? config_.lnx.wlr_socket_path : controller.lnx.wlr_socket_path;
         lnx.uinput_screen_width = config_.lnx.uinput_screen_width;
         lnx.uinput_screen_height = config_.lnx.uinput_screen_height;
         lnx.eis_socket_path = config_.lnx.eis_socket_path;

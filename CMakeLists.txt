@@ -139,23 +139,15 @@ if(MaaPiCli_BUILD_TESTS)
         MaaPiCliInteractorTest PRIVATE MAAPICLI_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/cli/fixtures/eof")
     add_test(NAME MaaPiCliInteractorTest COMMAND MaaPiCliInteractorTest)
     add_test(NAME MaaPiCliTextContentTest COMMAND MaaPiCliInteractorTest --text-content-only)
-    add_executable(MaaPiCliFakeHdc test/cli/fake_hdc.cpp)
-    target_compile_features(MaaPiCliFakeHdc PRIVATE cxx_std_20)
-    if(LINUX)
-        # The fake is copied to a sandbox and needs the SDK's libc++ when using the MaaDeps toolchain.
-        set_target_properties(MaaPiCliFakeHdc PROPERTIES BUILD_RPATH "$<TARGET_FILE_DIR:MaaFramework::MaaUtils>")
-    endif()
-    add_dependencies(MaaPiCliInteractorTest MaaPiCliFakeHdc)
-    add_test(NAME MaaPiCliDeviceTargetTest COMMAND MaaPiCliInteractorTest --device-targets $<TARGET_FILE:MaaPiCliFakeHdc>)
-    set_tests_properties(MaaPiCliDeviceTargetTest PROPERTIES TIMEOUT 45)
-    if(APPLE AND MaaPiCli_BUILD_EXECUTABLE)
-        add_test(
-            NAME MaaPiCliWeChatOcrUnsupportedTest
-            COMMAND "${CMAKE_COMMAND}" "-DCLI=$<TARGET_FILE:MaaPiCli>"
-                    -P "${CMAKE_CURRENT_SOURCE_DIR}/test/cli/wechat_ocr_unsupported.cmake")
-    endif()
+    add_library(MaaPiCliCancellationController MODULE test/cli/cancellation_controller.cpp)
+    target_compile_features(MaaPiCliCancellationController PRIVATE cxx_std_20)
+    target_compile_definitions(MaaPiCliCancellationController PRIVATE MAA_PLUGIN_EXPORTS)
+    target_link_libraries(MaaPiCliCancellationController PRIVATE MaaFramework::MaaFramework)
+    add_dependencies(MaaPiCliInteractorTest MaaPiCliCancellationController)
+    add_test(NAME MaaPiCliCancellationTest COMMAND MaaPiCliInteractorTest --cancellation $<TARGET_FILE:MaaPiCliCancellationController>)
+    set_tests_properties(MaaPiCliCancellationTest PROPERTIES TIMEOUT 45)
     set_tests_properties(
-        MaaPiCliInteractorTest MaaPiCliTextContentTest MaaPiCliDeviceTargetTest
+        MaaPiCliInteractorTest MaaPiCliTextContentTest MaaPiCliCancellationTest
         PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:MaaFramework::MaaUtils>")
 
     add_executable(MaaPiCliParserTest test/parser/parser_test.cpp)

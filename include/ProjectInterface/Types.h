@@ -37,6 +37,20 @@ struct InterfaceData
             std::string screencap;
             json::object config;
 
+            std::optional<MaaIOSConnectionMethod> connection_method() const
+            {
+                if (connection.empty() || connection == "Auto") {
+                    return MaaIOSConnectionMethod_Auto;
+                }
+                if (connection == "USB") {
+                    return MaaIOSConnectionMethod_USB;
+                }
+                if (connection == "WiFi") {
+                    return MaaIOSConnectionMethod_WiFi;
+                }
+                return std::nullopt;
+            }
+
             MEO_JSONIZATION(MEO_OPT udid, MEO_OPT connection, MEO_OPT screencap, MEO_OPT config);
         };
 
@@ -472,47 +486,17 @@ struct Configuration
         std::wstring class_name;
         std::wstring window_name;
 
-        bool bind_later = false;
-        bool child_session = false;
-
         bool operator==(const Win32Config&) const = default;
-
-        MEO_JSONIZATION(MEO_OPT bind_later, MEO_OPT child_session);
     };
 
     struct MacOSConfig
     {
         uint32_t window_id = 0;
         std::string title;
-        std::string screencap;
-        std::string input;
 
         bool operator==(const MacOSConfig&) const = default;
 
-        MEO_JSONIZATION(MEO_OPT window_id, MEO_OPT title, MEO_OPT screencap, MEO_OPT input);
-    };
-
-    struct HarmonyOSDevice
-    {
-        std::string hdc_path;
-        std::string serial;
-
-        bool operator==(const HarmonyOSDevice&) const = default;
-        MEO_JSONIZATION(hdc_path, serial);
-    };
-
-    struct ModAVDDevice
-    {
-        std::string path;
-        int console_port = 0;
-
-        bool valid() const
-        {
-            return path.find_first_not_of(" \t\r\n\v\f") != std::string::npos && console_port >= 1 && console_port <= 65535;
-        }
-
-        bool operator==(const ModAVDDevice&) const = default;
-        MEO_JSONIZATION(path, console_port);
+        MEO_JSONIZATION(MEO_OPT window_id, MEO_OPT title);
     };
 
     struct AdbConfig
@@ -521,58 +505,18 @@ struct Configuration
         std::string adb_path;
         std::string address;
 
-        std::optional<HarmonyOSDevice> harmonyos;
-        std::optional<ModAVDDevice> modavd;
-
         bool operator==(const AdbConfig&) const = default;
 
-        MEO_CHECKJSON(name, adb_path, address, MEO_OPT harmonyos, MEO_OPT modavd);
-
-        json::value to_json() const
-        {
-            json::object result { { "name", name }, { "adb_path", adb_path }, { "address", address } };
-            if (harmonyos) {
-                result.emplace("harmonyos", *harmonyos);
-            }
-            if (modavd) {
-                result.emplace("modavd", *modavd);
-            }
-            return result;
-        }
-
-        bool from_json(const json::value& in, std::string& error_key)
-        {
-            if (!check_json(in, error_key)) {
-                return false;
-            }
-            name = in.at("name").as_string();
-            adb_path = in.at("adb_path").as_string();
-            address = in.at("address").as_string();
-            const auto* device = in.find_value("harmonyos");
-            // Read null explicitly so meojson does not try to convert it to a device object.
-            harmonyos = device && !device->is_null() ? std::optional(device->as<HarmonyOSDevice>()) : std::nullopt;
-            const auto* extras = in.find_value("modavd");
-            modavd = extras && !extras->is_null() ? std::optional(extras->as<ModAVDDevice>()) : std::nullopt;
-            return true;
-        }
-
-        bool from_json(const json::value& in)
-        {
-            std::string error_key;
-            return from_json(in, error_key);
-        }
+        MEO_JSONIZATION(name, adb_path, address);
     };
 
     struct IOSConfig
     {
         std::string udid;
-        std::string connection;
-        std::string screencap;
-        json::object config;
 
         bool operator==(const IOSConfig&) const = default;
 
-        MEO_JSONIZATION(MEO_OPT udid, MEO_OPT connection, MEO_OPT screencap, MEO_OPT config);
+        MEO_JSONIZATION(MEO_OPT udid);
     };
 
     struct PlayCoverConfig
@@ -590,13 +534,8 @@ struct Configuration
         void* hwnd = nullptr;
         std::wstring class_name;
         std::wstring window_name;
-        std::string gamepad_type;
-
-        int _placeholder = 0;
 
         bool operator==(const GamepadConfig&) const = default;
-
-        MEO_JSONIZATION(MEO_OPT _placeholder, MEO_OPT gamepad_type);
     };
 
     struct LinuxConfig
@@ -658,10 +597,8 @@ struct Configuration
         controller,
         MEO_OPT adb,
         MEO_OPT ios,
-        MEO_OPT win32,
         MEO_OPT macos,
         MEO_OPT playcover,
-        MEO_OPT gamepad,
         MEO_OPT MEO_KEY("linux") lnx,
         resource,
         task,
@@ -694,8 +631,6 @@ struct RuntimeParam
         MaaAdbInputMethod input = MaaAdbInputMethod_Default;
         std::string config = "{}";
         std::string agent_path;
-        std::optional<Configuration::HarmonyOSDevice> harmonyos; // Use HDC instead of ADB when set.
-        std::optional<Configuration::ModAVDDevice> modavd;
     };
 
     struct CustomParam
@@ -718,7 +653,6 @@ struct RuntimeParam
         MaaWin32ScreencapMethod screencap = MaaWin32ScreencapMethod_None;
         MaaWin32InputMethod mouse = MaaWin32InputMethod_None;
         MaaWin32InputMethod keyboard = MaaWin32InputMethod_None;
-        bool child_session = false; // Use the RDP Provider instead of hwnd and the host Win32 methods.
     };
 
     struct MacOSParam
@@ -788,7 +722,6 @@ struct RuntimeParam
 
     std::vector<Agent> agent;
     DisplayConfig display_config;
-    bool wechat_ocr = false;
 };
 
 MAA_PROJECT_INTERFACE_NS_END

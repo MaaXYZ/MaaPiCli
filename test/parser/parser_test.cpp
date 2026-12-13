@@ -696,6 +696,7 @@ int main()
                 "type": "Linux",
                 "linux": {
                     "screencap": "Wlr",
+                    "wlr_socket_path": "wayland-0",
                     "input": "UInput",
                     "pipewire_source": "portal"
                 }
@@ -706,6 +707,18 @@ int main()
     require(
         wlr_with_pipewire_source_json && Parser::parse_interface(*wlr_with_pipewire_source_json).has_value(),
         "PipeWire source should be ignored by a Wlr controller");
+
+    if (wlr_with_pipewire_source_json) {
+        auto& settings = (*wlr_with_pipewire_source_json)["controller"][0]["linux"];
+        settings.erase("wlr_socket_path");
+        require(!Parser::parse_interface(*wlr_with_pipewire_source_json), "explicit Wlr capture needs a socket");
+        settings["screencap"] = "ExtImage";
+        require(!Parser::parse_interface(*wlr_with_pipewire_source_json), "explicit ExtImage capture needs a socket");
+        settings["screencap"] = "PipeWire";
+        settings["pipewire_source"] = "Portal";
+        settings["input"] = "Wlr";
+        require(!Parser::parse_interface(*wlr_with_pipewire_source_json), "explicit Wlr input needs a socket");
+    }
 
     auto invalid_display_expand_json = json::parse(
         R"json({
@@ -767,6 +780,7 @@ int main()
                 "type": "WlRoots",
                 "wlroots": {
                     "screencap": "Wlr",
+                    "wlr_socket_path": "wayland-0",
                     "input": "UInput"
                 }
             }],

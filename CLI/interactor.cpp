@@ -55,8 +55,8 @@ static constexpr bool kLinuxSupported = false;
 
 bool needs_wayland_socket(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::LinuxConfig& config)
 {
-    return config.screencap.empty() || config.screencap == "Wlr" || config.screencap == "ExtImage" || config.screencap == "Weston"
-           || config.input.empty() || config.input == "Wlr";
+    return config.screencap.empty() || config.screencap == "Wlr" || config.screencap == "ExtImage" || config.input.empty()
+           || config.input == "Wlr";
 }
 
 std::string normalize_linux_input_method(const std::string& method)
@@ -210,10 +210,9 @@ const MAA_PROJECT_INTERFACE_NS::Configuration::Option*
 }
 } // namespace
 
-Interactor::Interactor(std::filesystem::path user_path, MAA_PROJECT_INTERFACE_NS::RunCancellation* cancellation, bool wechat_ocr)
+Interactor::Interactor(std::filesystem::path user_path, MAA_PROJECT_INTERFACE_NS::RunCancellation* cancellation)
     : user_path_(std::filesystem::absolute(user_path))
     , cancellation_(cancellation)
-    , wechat_ocr_(wechat_ocr)
 {
     LogDebug << VAR(user_path_);
 }
@@ -364,14 +363,11 @@ bool Interactor::run()
         const auto& macos = config_.configuration().macos;
         auto& param = std::get<RuntimeParam::MacOSParam>(runtime->controller_param);
         param.window_id = macos.window_id;
-        // Reselecting the window can also update the local input method.
-        param.input = MaaPiCliMacOSInput::resolve(controller->macos.input, macos.input).value;
         if (!save_config()) {
             return false;
         }
     }
 
-    runtime->wechat_ocr = wechat_ocr_;
     const bool ret = Runner::run(runtime.value(), cancellation_);
 
     if (cancellation_ && cancellation_->exit_code()) {
@@ -407,48 +403,37 @@ void Interactor::print_config()
         }
         break;
     case InterfaceData::Controller::Type::Adb:
-        if (const auto& hdc = config_.configuration().adb.harmonyos) {
-            std::cout << MAA_NS::utf8_to_crt(
-                std::format(
-                    "\t\tHDC: {} ({})\n",
-                    MaaPiCliTerminal::sanitize(hdc->hdc_path),
-                    hdc->serial.empty() ? "single device" : MaaPiCliTerminal::sanitize(hdc->serial)));
-            break;
-        }
         std::cout << MAA_NS::utf8_to_crt(
             std::format("\t\t{}\n\t\t{}\n", config_.configuration().adb.adb_path, config_.configuration().adb.address));
-        if (const auto& modavd = config_.configuration().adb.modavd) {
-            std::cout << MAA_NS::utf8_to_crt(
-                std::format("\t\tModAVD: {} (console port {})\n", MaaPiCliTerminal::sanitize(modavd->path), modavd->console_port));
-        }
         break;
     case InterfaceData::Controller::Type::IOS: {
-        const auto& ios = config_.configuration().ios;
-        std::cout << MAA_NS::utf8_to_crt(
-            std::format("\t\tUDID: {}\n\t\tScreencap: {}\n", ios.udid.empty() ? "(not configured)" : ios.udid, ios.screencap));
+        if (const auto* controller = find_current_controller()) {
+            const auto& ios = controller->ios;
+            const auto& udid = ios.udid.empty() ? config_.configuration().ios.udid : ios.udid;
+            std::cout << MAA_NS::utf8_to_crt(
+                std::format(
+                    "\t\tUDID: {}\n\t\tConnection: {}\n\t\tScreencap: {}\n",
+                    udid.empty() ? "(not configured)" : MaaPiCliTerminal::sanitize(udid),
+                    ios.connection.empty() ? "Auto" : MaaPiCliTerminal::sanitize(ios.connection),
+                    ios.screencap.empty() ? "Stream|ScreenshotService" : MaaPiCliTerminal::sanitize(ios.screencap)));
+        }
     } break;
     case InterfaceData::Controller::Type::Win32:
-        if (config_.configuration().win32.child_session) {
-            std::cout << "\t\tWindows child desktop\n";
-        }
-        else if (config_.configuration().win32.bind_later) {
-            std::cout << "\t\tBind target in the pipeline\n";
-        }
-        else if (config_.configuration().win32.hwnd) {
+        if (config_.configuration().win32.hwnd) {
             std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n", format_win32_config(config_.configuration().win32)));
         }
         break;
     case InterfaceData::Controller::Type::MacOS: {
         const auto& macos = config_.configuration().macos;
         const auto* controller = find_current_controller();
-        const auto input =
-            MaaPiCliMacOSInput::resolve(controller ? std::string_view(controller->macos.input) : std::string_view(), macos.input);
+        const auto input = MaaPiCliMacOSInput::resolve(controller ? controller->macos.input : "");
         std::cout << MAA_NS::utf8_to_crt(
             std::format(
                 "\t\tWindow ID: {}\n\t\tTitle: {}\n\t\tScreencap: {}\n\t\tInput: {}\n",
                 macos.window_id,
                 macos.title,
-                macos.screencap,
+                controller && !controller->macos.screencap.empty() ? MaaPiCliTerminal::sanitize(controller->macos.screencap)
+                                                                   : "ScreenCaptureKit",
                 input.name));
     } break;
     case InterfaceData::Controller::Type::PlayCover: {
@@ -462,6 +447,10 @@ void Interactor::print_config()
         }
     } break;
     case InterfaceData::Controller::Type::Gamepad: {
+        if (const auto* controller = find_current_controller()) {
+            const auto& type = controller->gamepad.gamepad_type;
+            std::cout << MAA_NS::utf8_to_crt(std::format("\t\tGamepad: {}\n", type.empty() ? "Xbox360" : MaaPiCliTerminal::sanitize(type)));
+        }
         if (config_.configuration().gamepad.hwnd) {
             std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n", format_gamepad_config(config_.configuration().gamepad)));
         }
@@ -471,8 +460,10 @@ void Interactor::print_config()
     } break;
     case InterfaceData::Controller::Type::Linux: {
         const auto& lnx = config_.configuration().lnx;
-        if (!lnx.wlr_socket_path.empty()) {
-            std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n", lnx.wlr_socket_path));
+        const auto* controller = find_current_controller();
+        const auto& socket = controller && !controller->lnx.wlr_socket_path.empty() ? controller->lnx.wlr_socket_path : lnx.wlr_socket_path;
+        if (controller && needs_wayland_socket(controller->lnx) && !socket.empty()) {
+            std::cout << MAA_NS::utf8_to_crt(std::format("\t\t{}\n", MaaPiCliTerminal::sanitize(socket)));
         }
         if (lnx.uinput_screen_width != 0 || lnx.uinput_screen_height != 0) {
             std::cout << MAA_NS::utf8_to_crt(std::format("\t\tUInput: {}x{}\n", lnx.uinput_screen_width, lnx.uinput_screen_height));
@@ -806,7 +797,7 @@ bool Interactor::select_controller()
         return select_ios(controller.ios);
     case InterfaceData::Controller::Type::Win32:
         config_.configuration().controller.type = InterfaceData::Controller::Type::Win32;
-        return select_win32_hwnd(controller.win32, true);
+        return select_win32_hwnd(controller.win32);
     case InterfaceData::Controller::Type::MacOS:
         config_.configuration().controller.type = InterfaceData::Controller::Type::MacOS;
         return select_macos(controller.macos);
@@ -873,15 +864,13 @@ bool Interactor::select_controller()
 
 bool Interactor::select_adb()
 {
-    std::cout << "### Select Android or HarmonyOS device ###\n\n";
+    std::cout << "### Select Android device ###\n\n";
 
     std::cout << "\t1. Auto detect (ADB)\n";
     std::cout << "\t2. Manual input (ADB)\n";
-    std::cout << "\t3. HarmonyOS device (HDC)\n";
-    std::cout << "\t4. Manual ModAVD (ADB + EmulatorExtras)\n";
     std::cout << "\n";
 
-    auto selected = input(4);
+    auto selected = input(2);
     if (!selected) {
         input_aborted_ = true;
         return false;
@@ -893,21 +882,6 @@ bool Interactor::select_adb()
 
     case 2:
         return select_adb_manual_input();
-
-    case 3: {
-        auto path = read_line("HDC executable (default: hdc): ");
-        auto serial = path ? read_line("HDC serial (empty for a single attached device): ") : std::nullopt;
-        if (!serial) {
-            input_aborted_ = true;
-            return false;
-        }
-        config_.configuration().adb = {
-            .harmonyos = MAA_PROJECT_INTERFACE_NS::Configuration::HarmonyOSDevice { path->empty() ? "hdc" : *path, *serial }
-        };
-        return true;
-    }
-    case 4:
-        return select_adb_manual_input(true);
     }
 
     return false;
@@ -951,8 +925,6 @@ bool Interactor::select_adb_auto_detect()
 
     auto device_handle = MaaToolkitAdbDeviceListAt(list_handle, index);
 
-    adb_config.harmonyos.reset();
-    adb_config.modavd.reset();
     adb_config.name = MaaToolkitAdbDeviceGetName(device_handle);
     adb_config.adb_path = MaaToolkitAdbDeviceGetAdbPath(device_handle);
     adb_config.address = MaaToolkitAdbDeviceGetAddress(device_handle);
@@ -960,7 +932,7 @@ bool Interactor::select_adb_auto_detect()
     return true;
 }
 
-bool Interactor::select_adb_manual_input(bool use_modavd)
+bool Interactor::select_adb_manual_input()
 {
     auto read_required = [](std::string_view field) -> std::optional<std::string> {
         while (auto value = read_line(std::format("Please input {}: ", field))) {
@@ -984,41 +956,11 @@ bool Interactor::select_adb_manual_input(bool use_modavd)
         input_aborted_ = true;
         return false;
     }
-    std::optional<MAA_PROJECT_INTERFACE_NS::Configuration::ModAVDDevice> modavd;
-    if (use_modavd) {
-        auto directory = read_required("ModAVD installation directory");
-        if (!directory) {
-            input_aborted_ = true;
-            return false;
-        }
-
-        std::error_code error;
-        const auto path = std::filesystem::absolute(MAA_NS::path(*directory), error);
-        if (error) {
-            std::cout << "Could not resolve the ModAVD installation directory.\n";
-            return false;
-        }
-        while (auto value = read_line("ModAVD console port (1-65535): ")) {
-            int port = 0;
-            const auto end = value->data() + value->size();
-            const auto result = std::from_chars(value->data(), end, port);
-            if (result.ec == std::errc { } && result.ptr == end && port >= 1 && port <= 65535) {
-                modavd = { MAA_NS::path_to_utf8_string(path), port };
-                break;
-            }
-            std::cout << "Enter a ModAVD console port from 1 to 65535.\n";
-        }
-        if (!modavd) {
-            input_aborted_ = true;
-            return false;
-        }
-    }
 
     config_.configuration().adb = {
         .name = std::format("{}-{}", *adb_address, *adb_path),
         .adb_path = std::move(*adb_path),
         .address = std::move(*adb_address),
-        .modavd = std::move(modavd),
     };
     std::cout << "\n";
 
@@ -1048,16 +990,21 @@ bool Interactor::select_playcover(const MAA_PROJECT_INTERFACE_NS::InterfaceData:
     return true;
 }
 
-bool Interactor::select_ios_auto_detect()
+bool Interactor::select_ios_auto_detect(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::IOSConfig& ios_config)
 {
-    std::cout << "Searching USB and Wi-Fi iOS devices...\n";
+    const auto connection = ios_config.connection_method();
+    if (!connection) {
+        LogError << "Invalid iOS connection method" << VAR(ios_config.connection);
+        return false;
+    }
+    std::cout << "Searching iOS devices...\n";
     auto* list = MaaToolkitIOSDeviceListCreate();
     if (!list) {
         return true;
     }
     OnScopeLeave([&]() { MaaToolkitIOSDeviceListDestroy(list); });
-    const auto options = json::value(config_.configuration().ios.config).to_string();
-    if (!MaaToolkitIOSDeviceFindWithOptions(MaaIOSConnectionMethod_Auto, options.c_str(), nullptr, nullptr, list)) {
+    const auto options = json::value(ios_config.config).to_string();
+    if (!MaaToolkitIOSDeviceFindWithOptions(*connection, options.c_str(), nullptr, nullptr, list)) {
         std::cout << MaaToolkitIOSDeviceListGetWarnings(list) << "\n";
         return true;
     }
@@ -1087,8 +1034,13 @@ bool Interactor::select_ios_auto_detect()
     return true;
 }
 
-bool Interactor::select_ios_device()
+bool Interactor::select_ios(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::IOSConfig& ios_config)
 {
+    std::cout << "### Configure iOS device ###\n\n"
+                 "Pair and prepare the device with xdb before running tasks.\n";
+    if (!ios_config.udid.empty()) {
+        return true;
+    }
     auto& ios = config_.configuration().ios;
     bool search = ios.udid.empty();
     if (!ios.udid.empty()) {
@@ -1105,7 +1057,7 @@ bool Interactor::select_ios_device()
         }
         search = *choice == 2;
     }
-    if (search && !select_ios_auto_detect()) {
+    if (search && !select_ios_auto_detect(ios_config)) {
         return false;
     }
 
@@ -1126,72 +1078,6 @@ bool Interactor::select_ios_device()
     return true;
 }
 
-bool Interactor::select_ios(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::IOSConfig& ios_config)
-{
-    std::cout << "### Configure iOS device ###\n\n"
-                 "Pair and prepare the device with xdb before running tasks.\n";
-    auto& ios = config_.configuration().ios;
-    for (const auto& [key, value] : ios_config.config) {
-        if (!ios.config.contains(key)) {
-            ios.config[key] = value;
-        }
-    }
-    if (ios.connection.empty()) {
-        ios.connection = ios_config.connection;
-    }
-    if (ios.screencap.empty()) {
-        ios.screencap = ios_config.screencap;
-    }
-    if (ios.udid.empty()) {
-        ios.udid = ios_config.udid;
-    }
-    if (!select_ios_device()) {
-        return false;
-    }
-
-    std::cout << "\n### Select connection method ###\n\n"
-                 "\t1. Auto: prefer USB when no Wi-Fi address is set; otherwise Wi-Fi\n"
-                 "\t2. USB\n"
-                 "\t3. Wi-Fi\n";
-    const int default_transport = ios.connection == "USB" ? 2 : ios.connection == "WiFi" ? 3 : 1;
-    const auto transport = input(3, "Choose connection method", default_transport);
-    if (!transport) {
-        input_aborted_ = true;
-        return false;
-    }
-    ios.connection = *transport == 1 ? "Auto" : *transport == 2 ? "USB" : "WiFi";
-    if (ios.connection != "USB") {
-        std::cout << "Wi-Fi address: IP for direct connection, auto for Wi-Fi discovery.\n"
-                     "Enter - to clear it; Auto with an empty address prefers USB, then paired Wi-Fi.\n";
-        const auto current = ios.config.get("wifi_address", ios.connection == "WiFi" ? std::string("auto") : std::string());
-        const auto address = read_line(std::format("Wi-Fi address [{}]: ", current));
-        if (!address) {
-            input_aborted_ = true;
-            return false;
-        }
-        ios.config["wifi_address"] = *address == "-" ? std::string() : address->empty() ? current : *address;
-    }
-    else {
-        ios.config.erase("wifi_address");
-    }
-
-    std::cout << "\n### Select screencap method ###\n\n"
-                 "\t1. Stream: video frames, low latency, lossy, background decoding\n"
-                 "\t2. ScreenshotService: lossless screenshot RPC, no background decoding\n"
-                 "\t3. Both: stream first, fall back to the screenshot service\n";
-    const int default_screencap = ios.screencap == "Stream"                                            ? 1
-                                  : ios.screencap == "ScreenshotService" || ios.screencap == "Service" ? 2
-                                                                                                       : 3;
-    const auto choice = input(3, "Choose screencap method", default_screencap);
-    if (!choice) {
-        input_aborted_ = true;
-        return false;
-    }
-    ios.screencap = *choice == 1 ? "Stream" : *choice == 2 ? "ScreenshotService" : "Stream|ScreenshotService";
-    std::cout << "\n";
-    return true;
-}
-
 std::string Interactor::format_win32_config(const MAA_PROJECT_INTERFACE_NS::Configuration::Win32Config& win32_config)
 {
     return std::format(
@@ -1203,49 +1089,18 @@ std::string Interactor::format_win32_config(const MAA_PROJECT_INTERFACE_NS::Conf
 
 std::string Interactor::format_gamepad_config(const MAA_PROJECT_INTERFACE_NS::Configuration::GamepadConfig& gamepad_config)
 {
-    std::string type_str = gamepad_config.gamepad_type.empty() ? "Xbox360" : gamepad_config.gamepad_type;
     return std::format(
-        "{}\n\t\t{}\n\t\t{}\n\t\tGamepad: {}",
+        "{}\n\t\t{}\n\t\t{}",
         gamepad_config.hwnd,
         MAA_NS::from_u16(gamepad_config.class_name),
-        MAA_NS::from_u16(gamepad_config.window_name),
-        type_str);
+        MAA_NS::from_u16(gamepad_config.window_name));
 }
 
-bool Interactor::select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Win32Config& win32_config, bool configuring)
+bool Interactor::select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Win32Config& win32_config)
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
 
-    if (configuring) {
-        const auto& saved = config_.configuration().win32;
-        std::cout << "### Select Win32 target ###\n\n"
-                     "\t1. Select a matching window\n"
-                     "\t2. Start without a window (bind target in the pipeline)\n";
-#ifdef _WIN32
-        std::cout << "\t3. Windows child desktop (RDP Provider)\n";
-        constexpr int target_count = 3;
-        const int default_choice = saved.child_session ? 3 : (saved.bind_later ? 2 : 1);
-#else
-        constexpr int target_count = 2;
-        const int default_choice = saved.bind_later ? 2 : 1;
-#endif
-        const auto choice = input(target_count, "Choose target", default_choice);
-        if (!choice) {
-            input_aborted_ = true;
-            return false;
-        }
-#ifdef _WIN32
-        if (*choice == 3) {
-            config_.configuration().win32 = { .child_session = true };
-            return true;
-        }
-#endif
-        if (*choice == 2) {
-            config_.configuration().win32 = { .bind_later = true };
-            return true;
-        }
-    }
-
+    config_.configuration().win32 = { };
     auto list_handle = MaaToolkitDesktopWindowListCreate();
     OnScopeLeave([&]() { MaaToolkitDesktopWindowListDestroy(list_handle); });
 
@@ -1308,6 +1163,11 @@ bool Interactor::select_gamepad(const MAA_PROJECT_INTERFACE_NS::InterfaceData::C
     using namespace MAA_PROJECT_INTERFACE_NS;
 
     std::cout << "### Configure Gamepad Controller ###\n\n";
+
+    config_.configuration().gamepad = { };
+    if (gamepad_config.class_regex.empty() && gamepad_config.window_regex.empty()) {
+        return true;
+    }
 
     // Select window for screencap (optional, reuse Win32 window selection logic)
     auto list_handle = MaaToolkitDesktopWindowListCreate();
@@ -1377,21 +1237,6 @@ bool Interactor::select_gamepad(const MAA_PROJECT_INTERFACE_NS::InterfaceData::C
         }
     }
 
-    // Select gamepad type
-    std::cout << "\n### Select Gamepad Type ###\n\n";
-    std::cout << "\t1. Xbox 360\n";
-    std::cout << "\t2. DualShock 4 (PS4)\n";
-    std::cout << "\n";
-
-    auto type_index = input(2);
-    if (!type_index) {
-        input_aborted_ = true;
-        return false;
-    }
-    config_.configuration().gamepad.gamepad_type = (*type_index == 1) ? "Xbox360" : "DualShock4";
-
-    std::cout << "\n";
-
     return true;
 }
 
@@ -1404,116 +1249,63 @@ bool Interactor::select_macos(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Con
     auto& mac = config_.configuration().macos;
 
     // Select window using title_regex
-    std::string title_regex_str = macos_config.title_regex;
-    if (title_regex_str.empty()) {
-        auto input_regex = read_line("Title regex: ");
-        if (!input_regex) {
-            input_aborted_ = true;
-            return false;
-        }
-        title_regex_str = std::move(*input_regex);
-    }
+    const auto& title_regex_str = macos_config.title_regex;
+    auto title_regex = MAA_NS::regex_valid(MAA_NS::to_u16(title_regex_str));
+    if (title_regex) {
+        auto list_handle = MaaToolkitDesktopWindowListCreate();
+        OnScopeLeave([&]() { MaaToolkitDesktopWindowListDestroy(list_handle); });
 
-    if (!title_regex_str.empty()) {
-        auto title_regex = MAA_NS::regex_valid(MAA_NS::to_u16(title_regex_str));
-        if (title_regex) {
-            auto list_handle = MaaToolkitDesktopWindowListCreate();
-            OnScopeLeave([&]() { MaaToolkitDesktopWindowListDestroy(list_handle); });
+        MaaToolkitDesktopWindowFindAll(list_handle);
 
-            MaaToolkitDesktopWindowFindAll(list_handle);
+        size_t list_size = MaaToolkitDesktopWindowListSize(list_handle);
 
-            size_t list_size = MaaToolkitDesktopWindowListSize(list_handle);
+        std::vector<std::pair<uint32_t, std::string>> matched_windows;
+        for (size_t i = 0; i < list_size; ++i) {
+            auto window_handle = MaaToolkitDesktopWindowListAt(list_handle, i);
+            std::string window_name = MaaToolkitDesktopWindowGetWindowName(window_handle);
 
-            std::vector<std::pair<uint32_t, std::string>> matched_windows;
-            for (size_t i = 0; i < list_size; ++i) {
-                auto window_handle = MaaToolkitDesktopWindowListAt(list_handle, i);
-                std::string window_name = MaaToolkitDesktopWindowGetWindowName(window_handle);
-
-                if (boost::regex_search(MAA_NS::to_u16(window_name), *title_regex)) {
-                    void* hwnd = MaaToolkitDesktopWindowGetHandle(window_handle);
-                    // On macOS, hwnd is (void*)(uintptr_t)windowID, so extract uint32_t
-                    uint32_t window_id = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(hwnd));
-                    matched_windows.emplace_back(window_id, window_name);
-                }
+            if (boost::regex_search(MAA_NS::to_u16(window_name), *title_regex)) {
+                void* hwnd = MaaToolkitDesktopWindowGetHandle(window_handle);
+                // On macOS, hwnd is (void*)(uintptr_t)windowID, so extract uint32_t
+                uint32_t window_id = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(hwnd));
+                matched_windows.emplace_back(window_id, window_name);
             }
+        }
 
-            if (!matched_windows.empty()) {
-                if (matched_windows.size() == 1) {
-                    mac.window_id = matched_windows.front().first;
-                    mac.title = matched_windows.front().second;
-                    std::cout << "Auto-selected window ID: " << mac.window_id << "\n\n";
-                }
-                else {
-                    std::cout << "### Select Window ###\n\n";
-                    for (size_t i = 0; i < matched_windows.size(); ++i) {
-                        std::cout << MAA_NS::utf8_to_crt(
-                            std::format("\t{}. Window ID: {} - {}\n", i + 1, matched_windows[i].first, matched_windows[i].second));
-                    }
-                    std::cout << "\n";
-
-                    auto selected = input(matched_windows.size());
-                    if (!selected) {
-                        input_aborted_ = true;
-                        return false;
-                    }
-                    const auto& window = matched_windows.at(static_cast<size_t>(*selected - 1));
-                    mac.window_id = window.first;
-                    mac.title = window.second;
-                }
+        if (!matched_windows.empty()) {
+            if (matched_windows.size() == 1) {
+                mac.window_id = matched_windows.front().first;
+                mac.title = matched_windows.front().second;
+                std::cout << "Auto-selected window ID: " << mac.window_id << "\n\n";
             }
             else {
-                LogWarn << "No window matched regex" << VAR(title_regex_str);
-                std::cout << "No window found matching regex.\n\n";
-                return false;
+                std::cout << "### Select Window ###\n\n";
+                for (size_t i = 0; i < matched_windows.size(); ++i) {
+                    std::cout << MAA_NS::utf8_to_crt(
+                        std::format("\t{}. Window ID: {} - {}\n", i + 1, matched_windows[i].first, matched_windows[i].second));
+                }
+                std::cout << "\n";
+
+                auto selected = input(matched_windows.size());
+                if (!selected) {
+                    input_aborted_ = true;
+                    return false;
+                }
+                const auto& window = matched_windows.at(static_cast<size_t>(*selected - 1));
+                mac.window_id = window.first;
+                mac.title = window.second;
             }
         }
         else {
-            LogError << "Invalid title regex" << VAR(title_regex_str);
+            LogWarn << "No window matched regex" << VAR(title_regex_str);
+            std::cout << "No window found matching regex.\n\n";
             return false;
         }
     }
     else {
-        std::cout << "Title regex is required.\n\n";
+        LogError << "Invalid title regex" << VAR(title_regex_str);
         return false;
     }
-
-    // Use screencap_method from interface.json if available
-    if (!macos_config.screencap.empty() && mac.screencap.empty()) {
-        mac.screencap = macos_config.screencap;
-    }
-
-    // Default values
-    std::string default_screencap = mac.screencap.empty() ? "ScreenCaptureKit" : mac.screencap;
-
-    // Ask for screencap_method
-    auto buffer = read_line(std::format("Screencap method [{}]: ", default_screencap));
-    if (!buffer) {
-        input_aborted_ = true;
-        return false;
-    }
-
-    mac.screencap = buffer->empty() ? default_screencap : *buffer;
-
-    const auto default_input = MaaPiCliMacOSInput::resolve(macos_config.input, mac.input).name;
-    if (!macos_config.input.empty()) {
-        std::cout << std::format("Input method: {} (set by the project)\n", default_input);
-    }
-    else {
-        while (true) {
-            buffer = read_line(std::format("Input method (GlobalEvent, PostToPid, Gesture) [{}]: ", default_input));
-            if (!buffer) {
-                input_aborted_ = true;
-                return false;
-            }
-            if (buffer->empty() || MaaPiCliMacOSInput::find(*buffer)) {
-                mac.input = buffer->empty() ? std::string(default_input) : std::move(*buffer);
-                break;
-            }
-            std::cout << "Unknown macOS input method.\n";
-        }
-    }
-    std::cout << "\n";
-
     return true;
 }
 
@@ -2820,8 +2612,7 @@ bool Interactor::check_validity()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
 
-    if (config_.configuration().controller.type == InterfaceData::Controller::Type::Win32 && !config_.configuration().win32.bind_later
-        && !config_.configuration().win32.child_session && config_.configuration().win32.hwnd == nullptr) {
+    if (config_.configuration().controller.type == InterfaceData::Controller::Type::Win32 && !config_.configuration().win32.hwnd) {
         auto& name = config_.configuration().controller.name;
         auto controller_iter = std::ranges::find(config_.interface_data().controller, name, std::mem_fn(&InterfaceData::Controller::name));
 
@@ -2830,7 +2621,7 @@ bool Interactor::check_validity()
             return false;
         }
 
-        return select_win32_hwnd(controller_iter->win32, false);
+        return select_win32_hwnd(controller_iter->win32);
     }
 
     if (config_.configuration().controller.type == InterfaceData::Controller::Type::MacOS) {
@@ -2904,16 +2695,10 @@ bool Interactor::check_validity()
             return false;
         }
 
-        // Gamepad hwnd is optional (for screencap), so no validation needed
-        // But we need to select gamepad type if not configured
-        if (config_.configuration().gamepad.gamepad_type.empty()) {
-            auto& name = config_.configuration().controller.name;
-            auto controller_iter =
-                std::ranges::find(config_.interface_data().controller, name, std::mem_fn(&InterfaceData::Controller::name));
-
-            if (controller_iter != config_.interface_data().controller.end()) {
-                select_gamepad(controller_iter->gamepad);
-            }
+        const auto* controller = find_current_controller();
+        if (controller && !config_.configuration().gamepad.hwnd
+            && (!controller->gamepad.class_regex.empty() || !controller->gamepad.window_regex.empty())) {
+            return select_gamepad(controller->gamepad);
         }
     }
 
@@ -2924,8 +2709,15 @@ bool Interactor::check_macos_window()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
 
+    const auto* controller = find_current_controller();
+    if (!controller) {
+        return false;
+    }
     auto& mac = config_.configuration().macos;
-    bool window_found = false;
+    const auto title_regex = MAA_NS::regex_valid(MAA_NS::to_u16(controller->macos.title_regex));
+    if (!title_regex) {
+        return false;
+    }
     if (mac.window_id != 0) {
         auto list_handle = MaaToolkitDesktopWindowListCreate();
         OnScopeLeave([&]() { MaaToolkitDesktopWindowListDestroy(list_handle); });
@@ -2935,22 +2727,15 @@ bool Interactor::check_macos_window()
         for (MaaSize i = 0; i < MaaToolkitDesktopWindowListSize(list_handle); ++i) {
             auto window = MaaToolkitDesktopWindowListAt(list_handle, i);
             if (reinterpret_cast<uintptr_t>(MaaToolkitDesktopWindowGetHandle(window)) == mac.window_id) {
-                window_found = true;
-                break;
+                const std::string title = MaaToolkitDesktopWindowGetWindowName(window);
+                if (boost::regex_search(MAA_NS::to_u16(title), *title_regex)) {
+                    mac.title = title;
+                    return true;
+                }
             }
         }
     }
-    if (!window_found) {
-        const auto* controller = find_current_controller();
-        if (!controller) {
-            LogError << "Controller not found" << VAR(config_.configuration().controller.name);
-            return false;
-        }
-
-        return select_macos(controller->macos) && mac.window_id != 0;
-    }
-
-    return true;
+    return select_macos(controller->macos) && mac.window_id != 0;
 }
 
 bool Interactor::ensure_runtime_options()

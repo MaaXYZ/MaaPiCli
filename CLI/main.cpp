@@ -69,15 +69,9 @@ int main(int argc, char** argv)
     request_windows_emulate_vt100();
 
     bool directly = false;
-    bool wechat_ocr = false;
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         directly |= arg == "-d";
-        wechat_ocr |= arg == "--wechat-ocr";
-    }
-    if (wechat_ocr && !MAA_PROJECT_INTERFACE_NS::Runner::supports_wechat_ocr()) {
-        std::cerr << "--wechat-ocr is only supported on Windows x64 and Linux x64.\n";
-        return 1;
     }
 
     std::string user_path = MAA_NS::path_to_utf8_string(MAA_NS::library_dir());
@@ -85,7 +79,7 @@ int main(int argc, char** argv)
 
     MaaToolkitConfigInitOption(user_path.c_str(), "{}");
 
-    Interactor interactor(user_path, &cancellation, wechat_ocr);
+    Interactor interactor(user_path, &cancellation);
 
     if (!interactor.load(resource_path)) {
         return -1;

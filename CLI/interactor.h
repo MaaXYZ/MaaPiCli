@@ -6,10 +6,7 @@
 class Interactor
 {
 public:
-    explicit Interactor(
-        std::filesystem::path user_path,
-        MAA_PROJECT_INTERFACE_NS::RunCancellation* cancellation = nullptr,
-        bool wechat_ocr = false);
+    explicit Interactor(std::filesystem::path user_path, MAA_PROJECT_INTERFACE_NS::RunCancellation* cancellation = nullptr);
 
     bool load(const std::filesystem::path& resource_path);
     void print_config();
@@ -36,13 +33,12 @@ private:
     bool select_controller();
     bool select_adb();
     bool select_adb_auto_detect();
-    bool select_adb_manual_input(bool use_modavd = false);
+    bool select_adb_manual_input();
 
     bool select_ios(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::IOSConfig& ios_config);
-    bool select_ios_device();
-    bool select_ios_auto_detect();
+    bool select_ios_auto_detect(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::IOSConfig& ios_config);
 
-    bool select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Win32Config& win32_config, bool configuring);
+    bool select_win32_hwnd(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::Win32Config& win32_config);
     bool select_macos(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::MacOSConfig& macos_config);
     bool select_playcover(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::PlayCoverConfig& playcover_config);
     bool select_gamepad(const MAA_PROJECT_INTERFACE_NS::InterfaceData::Controller::GamepadConfig& gamepad_config);
@@ -131,6 +127,5 @@ private:
     MAA_PROJECT_INTERFACE_NS::Configurator config_;
     std::filesystem::path user_path_;
     MAA_PROJECT_INTERFACE_NS::RunCancellation* cancellation_;
-    bool wechat_ocr_;
     bool input_aborted_ = false;
 };

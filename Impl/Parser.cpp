@@ -254,14 +254,20 @@ bool validate_display_options(const InterfaceData::Controller& controller)
 bool validate_linux_options(const InterfaceData::Controller& controller)
 {
     if (!controller.lnx.screencap.empty() && controller.lnx.screencap != "Wlr" && controller.lnx.screencap != "ExtImage"
-        && controller.lnx.screencap != "Weston" && controller.lnx.screencap != "PipeWire") {
-        LogError << "Invalid Linux screencap method, expected Wlr, ExtImage, Weston, or PipeWire" << VAR(controller.lnx.screencap);
+        && controller.lnx.screencap != "PipeWire") {
+        LogError << "Invalid Linux screencap method, expected Wlr, ExtImage, or PipeWire" << VAR(controller.lnx.screencap);
         return false;
     }
 
     if (!controller.lnx.input.empty() && controller.lnx.input != "Wlr" && controller.lnx.input != "UInput"
         && controller.lnx.input != "Libei") {
         LogError << "Invalid Linux input method, expected Wlr, UInput, or Libei" << VAR(controller.lnx.input);
+        return false;
+    }
+
+    if ((controller.lnx.screencap == "Wlr" || controller.lnx.screencap == "ExtImage" || controller.lnx.input == "Wlr")
+        && controller.lnx.wlr_socket_path.empty()) {
+        LogError << "Linux Wlr or ExtImage requires linux.wlr_socket_path" << VAR(controller.name);
         return false;
     }
 
@@ -637,16 +643,7 @@ std::optional<Configuration> Parser::parse_config(const json::value& json)
     }
 
     try {
-        auto config = normalized_json.as<Configuration>();
-        if (config.adb.harmonyos && config.adb.modavd) {
-            LogError << "adb.harmonyos and adb.modavd cannot both be set";
-            return std::nullopt;
-        }
-        if (config.adb.modavd && !config.adb.modavd->valid()) {
-            LogError << "Invalid adb.modavd installation path or console port";
-            return std::nullopt;
-        }
-        return config;
+        return normalized_json.as<Configuration>();
     }
     catch (const json::exception& error) {
         LogError << "Failed to read configuration" << error.what();

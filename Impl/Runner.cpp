@@ -10,7 +10,6 @@
 #include <utility>
 
 #ifdef _WIN32
-#include <future>
 #include <system_error>
 #endif
 
@@ -28,7 +27,6 @@
 #include "MaaFramework/MaaAPI.h"
 #include "MaaToolkit/MaaToolkitAPI.h"
 
-#include "AdbConfig.h"
 #include "MaaUtils/Encoding.h"
 #include "MaaUtils/Logger.h"
 #include "MaaUtils/Platform.h"
@@ -489,10 +487,6 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
         obj["wlr_socket_path"] = raw.wlr_socket_path;
     }
 
-    if (raw.screencap == MaaLinuxScreencapMethod_Weston) {
-        obj["weston_socket_path"] = raw.wlr_socket_path;
-    }
-
     if (raw.screencap == MaaLinuxScreencapMethod_PipeWire) {
         if (raw.pipewire_source == "Gamescope") {
             auto instance_list = MaaToolkitGamescopeInstanceListCreate();
@@ -550,16 +544,6 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
     return obj.dumps();
 }
 
-bool Runner::supports_wechat_ocr()
-{
-#if (defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__)) && !defined(_M_ARM64EC)) \
-    || (defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__))
-    return true;
-#else
-    return false;
-#endif
-}
-
 bool Runner::run(const RuntimeParam& param)
 {
     return run(param, nullptr);
@@ -573,13 +557,8 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
             cancellation->state_.compare_exchange_strong(expected, 0);
         }
     });
-    if (param.wechat_ocr && !supports_wechat_ocr()) {
-        LogError << "WeChatOCR is only supported on Windows x64 and Linux x64.";
-        return false;
-    }
-
     const auto* p_adb_param = std::get_if<RuntimeParam::AdbParam>(&param.controller_param);
-    if (p_adb_param && !p_adb_param->harmonyos) {
+    if (p_adb_param) {
         constexpr std::string_view whitespace = " \t\r\n\v\f";
         if (p_adb_param->adb_path.find_first_not_of(whitespace) == std::string::npos) {
             LogError << "ADB path is empty. Select an ADB device or enter its path and address.";
@@ -592,12 +571,10 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
     }
 
     const auto* p_win32_param = std::get_if<RuntimeParam::Win32Param>(&param.controller_param);
-#ifndef _WIN32
-    if (p_win32_param && p_win32_param->child_session) {
-        std::cout << "Windows child desktop is only available on Windows. Please select another target.\n";
+    if (p_win32_param && !p_win32_param->hwnd) {
+        LogError << "No matching Win32 window selected";
         return false;
     }
-#endif
     if (!run_pretasks(param.pretask)) {
         return false;
     }
@@ -608,71 +585,23 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
     const auto cancelled = [cancellation]() {
         return cancellation && cancellation->exit_code() != 0;
     };
-
-#ifdef _WIN32
-    // Keep the Provider alive through tasker and controller teardown, including failed connections.
-    std::unique_ptr<MaaToolkitWin32ChildSession, decltype(&MaaToolkitWin32ChildSessionDestroy)> session(
-        nullptr,
-        MaaToolkitWin32ChildSessionDestroy);
-#endif
     MaaController* controller_handle = nullptr;
     bool saved_adb_target_not_detected = false;
     if (p_adb_param) {
-        if (const auto& device = p_adb_param->harmonyos) {
-            controller_handle = MaaHarmonyOSControllerCreate(
-                device->hdc_path.c_str(),
-                device->serial.c_str(),
-                MaaHarmonyOSScreencapMethod_Default,
-                MaaHarmonyOSInputMethod_Default,
-                "{}",
-                "");
-        }
-        else {
-            auto detected = detect_adb(*p_adb_param);
-            if (cancelled()) {
-                return false;
-            }
-            saved_adb_target_not_detected = !detected;
-            auto adb_param = detected ? std::move(*detected) : *p_adb_param;
-            if (adb_param.modavd && !apply_modavd_config(adb_param, *adb_param.modavd)) {
-                LogError << "Failed to apply ModAVD extras to the ADB controller configuration";
-                return false;
-            }
-            controller_handle = MaaAdbControllerCreate(
-                adb_param.adb_path.c_str(),
-                adb_param.address.c_str(),
-                adb_param.screencap,
-                adb_param.input,
-                adb_param.config.c_str(),
-                adb_param.agent_path.c_str());
-        }
-    }
-#ifdef _WIN32
-    else if (p_win32_param && p_win32_param->child_session) {
-        auto* connection = MaaStringBufferCreate();
-        if (!connection) {
-            LogError << "Failed to allocate the Windows child desktop connection buffer";
-            return false;
-        }
-        OnScopeLeave([&]() { MaaStringBufferDestroy(connection); });
-        std::cout << "Starting Windows child desktop. Complete any Windows authorization or sign-in prompt to continue.\n" << std::flush;
-        try {
-            session.reset(std::async(std::launch::async, MaaToolkitWin32ChildSessionStartProvider, connection).get());
-        }
-        catch (const std::system_error& error) {
-            LogError << "Failed to start Windows child desktop worker" << error.what();
-            return false;
-        }
-        if (!session) {
-            LogError << "Failed to start Windows child desktop Provider";
-            return false;
-        }
+        auto detected = detect_adb(*p_adb_param);
         if (cancelled()) {
             return false;
         }
-        controller_handle = MaaIpcControllerCreate(MaaStringBufferGet(connection));
+        saved_adb_target_not_detected = !detected;
+        auto adb_param = detected ? std::move(*detected) : *p_adb_param;
+        controller_handle = MaaAdbControllerCreate(
+            adb_param.adb_path.c_str(),
+            adb_param.address.c_str(),
+            adb_param.screencap,
+            adb_param.input,
+            adb_param.config.c_str(),
+            adb_param.agent_path.c_str());
     }
-#endif
     else if (const auto* custom = std::get_if<RuntimeParam::CustomParam>(&param.controller_param)) {
         controller_handle = MaaCustomControllerCreateFromLibrary(custom->library.c_str(), custom->config.c_str());
     }
@@ -750,15 +679,6 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
     if (!tasker_handle || !resource_handle) {
         LogError << "Failed to create tasker or resource";
         return false;
-    }
-
-    if (param.wechat_ocr) {
-        char options[] = "{}";
-        if (!MaaResourceSetOption(resource_handle, MaaResOption_WeChatOCR, options, sizeof(options) - 1)) {
-            LogError << "Failed to enable WeChatOCR. Install the WeChatOCR SDK beside MaaFramework or in its library directory, "
-                        "and install a compatible WeChat runtime.";
-            return false;
-        }
     }
 
     // v2.3.0: focus message templates arrive through tasker notifications.

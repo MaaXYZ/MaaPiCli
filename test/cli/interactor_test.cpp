@@ -1,7 +1,5 @@
 #include "CLI/TextFile.h"
 #include "CLI/interactor.h"
-#include "Impl/AdbConfig.h"
-#include "MaaFramework/MaaAPI.h"
 
 #include "MaaUtils/Platform.h"
 #include "ProjectInterface/Configurator.h"
@@ -19,11 +17,7 @@
 #include <string>
 #include <thread>
 
-#ifdef _WIN32
-#include "MaaUtils/SafeWindows.hpp"
-#else
-#include <cerrno>
-#include <signal.h>
+#ifndef _WIN32
 #if defined(__APPLE__)
 #include <sys/acl.h>
 #elif defined(__linux__)
@@ -137,7 +131,7 @@ void test_custom_controller()
     std::filesystem::remove_all(root_dir);
 }
 
-void test_win32_bind_later()
+void test_project_targets()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
     const auto root = unique_temp_directory();
@@ -145,59 +139,49 @@ void test_win32_bind_later()
     std::filesystem::create_directories(root);
     std::ofstream(root / "interface.json") << R"json({
         "interface_version": 2,
-        "welcome": ["First announcement", "Second announcement"],
         "controller": [{"name":"win","type":"Win32","win32":{"window_regex":"^MaaPiCliMissingWindowForColdStartTest$"}}],
         "resource": [{"name":"default","path":["resource"]}],
         "task": [{"name":"start","entry":"Start","default_check":true}]
     })json";
-    {
-        StreamRedirector streams("2\n8\n");
-        Interactor interactor(user);
-        require(interactor.load(root) && interactor.interact(), "a Win32 project can be configured before its window appears");
-        const auto output = streams.output().str();
-        const auto first = output.find("First announcement");
-        const auto second = output.find("Second announcement");
-        require(
-            first < second && second < output.find("Start without a window"),
-            "announcements should appear in order before first-time target selection");
-        require(
-            output.find("First announcement", first + 1) == std::string::npos,
-            "saving the initial configuration should not repeat the announcement");
-    }
+    std::filesystem::create_directories(user / "config");
+    const auto path = user / "config/maa_pi_config.json";
+    std::ofstream(path) << R"({
+        "controller":{"name":"win"}, "resource":"default", "task":[{"name":"start"}],
+        "win32":{"bind_later":true, "child_session":true},
+        "gamepad":{"gamepad_type":"DualShock4"},
+        "adb":{"name":"test","adb_path":"adb","address":"device",
+               "harmonyos":{"hdc_path":"hdc","serial":"test"},"modavd":{"path":"dir","console_port":5554}}
+    })";
     Configurator configurator;
-    require(configurator.load(root, user) && configurator.check_configuration(), "the saved Win32 configuration should reload");
-    require(configurator.configuration().win32.bind_later, "the explicit binding choice should survive restart");
-    require(
-        configurator.configuration().last_resolved_welcome == std::vector<std::string> { "First announcement", "Second announcement" },
-        "successful setup should persist the first-run announcements");
+    require(configurator.load(root, user) && configurator.check_configuration(), "old target flags should not prevent loading");
     const auto runtime = configurator.generate_runtime();
-    const auto* win32 = runtime ? std::get_if<RuntimeParam::Win32Param>(&runtime->controller_param) : nullptr;
-    require(win32 && !win32->hwnd && !win32->child_session, "a deferred controller must use Win32 without a window or child desktop");
-    require(
-        win32 && (win32->screencap & MaaWin32ScreencapMethod_DXGI_DesktopDup)
-            && (win32->screencap & MaaWin32ScreencapMethod_DXGI_DesktopDup_Window),
-        "deferred default capture should work before and after binding a window");
+    require(runtime && !Runner::run(*runtime), "Win32 cannot run without a selected window");
+    {
+        StreamRedirector streams;
+        Interactor cli(user);
+        require(cli.load(root) && !cli.run(), "direct mode must still resolve the project window");
+        require(streams.output().str().find("Select Win32 target") == std::string::npos, "no local target menu");
+    }
     int target = 0;
-    configurator.configuration().win32.bind_later = false;
     configurator.configuration().win32.hwnd = &target;
     require(configurator.save(user) && configurator.save(user), "saving a selected window should succeed");
     const auto attached = configurator.generate_runtime();
     require(
         attached && std::get<RuntimeParam::Win32Param>(attached->controller_param).hwnd == &target,
         "saving should preserve the live HWND in memory");
+    const auto saved = json::open(path);
     require(
-        attached
-            && std::get<RuntimeParam::Win32Param>(attached->controller_param).screencap
-                   == (MaaWin32ScreencapMethod_DXGI_DesktopDup | MaaWin32ScreencapMethod_DXGI_DesktopDup_Window),
-        "a selected window should allow binding another window or the desktop with default capture");
+        saved && !saved->contains("win32") && !saved->contains("gamepad") && !saved->at("adb").contains("modavd")
+            && !saved->at("adb").contains("harmonyos") && saved->at("adb").get("address", std::string()) == "device",
+        "saving must drop obsolete overrides and keep the ADB endpoint");
     Configurator restarted;
-    require(
-        restarted.load(root, user) && !restarted.configuration().win32.bind_later && !restarted.configuration().win32.hwnd,
-        "a fresh process should reselect the window");
+    require(restarted.load(root, user) && !restarted.configuration().win32.hwnd, "a fresh process should reselect the window");
 
     std::ofstream(root / "interface.json") << R"json({
         "interface_version": 2,
-        "controller": [{"name":"win","type":"Win32","win32":{"screencap":"PrintWindow"}}],
+        "controller": [{"name":"win","type":"Win32","win32":{"screencap":"PrintWindow"}},
+                       {"name":"front","type":"Win32","win32":{"screencap":"Foreground"}},
+                       {"name":"back","type":"Win32","win32":{"screencap":"Background"}}],
         "resource": [{"name":"default","path":["resource"]}],
         "task": [{"name":"start","entry":"Start","default_check":true}]
     })json";
@@ -208,184 +192,88 @@ void test_win32_bind_later()
         explicit_capture
             && std::get<RuntimeParam::Win32Param>(explicit_capture->controller_param).screencap == MaaWin32ScreencapMethod_PrintWindow,
         "an explicit capture method should stay selected when starting on a window");
+    restarted.configuration().controller.name = "front";
+    const auto front = restarted.generate_runtime();
+    require(
+        front && std::get<RuntimeParam::Win32Param>(front->controller_param).screencap == MaaWin32ScreencapMethod_Foreground,
+        "honor Foreground");
+    restarted.configuration().controller.name = "back";
+    const auto back = restarted.generate_runtime();
+    require(
+        back && std::get<RuntimeParam::Win32Param>(back->controller_param).screencap == MaaWin32ScreencapMethod_Background,
+        "honor Background");
     std::filesystem::remove_all(root);
 }
 
-void test_win32_child_desktop()
+void test_gamepad()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    std::filesystem::create_directories(root);
+    int target = 0;
+    std::ofstream(root / "interface.json") << R"({
+        "interface_version":2,
+        "controller":[{"name":"pad","type":"Gamepad","gamepad":{"gamepad_type":"DS4","screencap":"PrintWindow"}},
+                      {"name":"default-pad","type":"Gamepad"}],
+        "resource":[{"name":"default","path":["resource"]}],"task":[{"name":"start","entry":"Start"}]})";
+    Configurator pad;
+    require(pad.load(root, root / "pad-user"), "load gamepad settings");
+    auto& config = pad.configuration();
+    config.resource = "default";
+    config.task.emplace_back().name = "start";
+    config.controller.name = "pad";
+    config.gamepad.hwnd = &target;
+    const auto selected = pad.generate_runtime();
+    const auto* gamepad = selected ? std::get_if<RuntimeParam::GamepadParam>(&selected->controller_param) : nullptr;
+    require(
+        gamepad && gamepad->gamepad_type == MaaGamepadType_DualShock4 && !gamepad->hwnd
+            && gamepad->screencap == MaaWin32ScreencapMethod_None,
+        "respect DS4 and ignore capture without a window pattern");
+    config.controller.name = "default-pad";
+    const auto default_pad = pad.generate_runtime();
+    require(
+        default_pad && std::get<RuntimeParam::GamepadParam>(default_pad->controller_param).gamepad_type == MaaGamepadType_Xbox360,
+        "use the PI default gamepad type");
+    std::filesystem::remove_all(root);
+}
+
+void test_adb_device()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
     const auto root = unique_temp_directory();
     const auto user = root / "user";
-    const auto config_path = user / "config/maa_pi_config.json";
     std::filesystem::create_directories(root);
     std::ofstream(root / "interface.json") << R"({
         "interface_version":2,
-        "controller":[{"name":"win","type":"Win32","win32":{"window_regex":"^NotTheChildDesktop$"}}],
-        "resource":[{"name":"default","path":["resource"]}],
-        "task":[{"name":"start","entry":"Start","default_check":true}]
-    })";
-    {
-        StreamRedirector streams("2\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "Win32 should still offer binding later as target 2");
-        const bool offered = streams.output().str().find("Windows child desktop (RDP Provider)") != std::string::npos;
-#ifdef _WIN32
-        require(offered, "Win32 should offer the RDP target");
-#else
-        require(!offered, "non-Windows hosts should not offer the RDP target");
-#endif
-    }
-#ifdef _WIN32
-    {
-        StreamRedirector streams("1\n3\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "selecting the RDP target must not enumerate windows or open the Provider");
-        require(streams.output().str().find("\t\tWindows child desktop") != std::string::npos, "the preview should show the child desktop");
-    }
-    {
-        StreamRedirector streams("1\n\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "reselection with Enter should keep the saved target");
-    }
-#else
-    // Simulate a configuration brought over from a Windows host.
-    {
-        Configurator config;
-        require(config.load(root, user), "the Win32 configuration should load");
-        config.configuration().win32 = { .child_session = true };
-        require(config.save(user), "the portable RDP target setting should save");
-    }
-    {
-        StreamRedirector streams;
-        Interactor cli(user);
-        require(cli.load(root) && !cli.run(), "running a saved RDP target should fail cleanly on a non-Windows host");
-        require(
-            streams.output().str().find("only available on Windows") != std::string::npos,
-            "the failure should identify the unsupported host");
-    }
-#endif
-    Configurator saved;
-    require(saved.load(root, user) && saved.check_configuration(), "the saved child desktop should reload");
-    const auto runtime = saved.generate_runtime();
-    const auto* win32 = runtime ? std::get_if<RuntimeParam::Win32Param>(&runtime->controller_param) : nullptr;
-    require(
-        win32 && win32->child_session && !win32->hwnd,
-        "the saved child desktop should use the Win32 runtime alternative without binding a host window");
-    require(
-        saved.configuration().win32.child_session && !saved.configuration().win32.bind_later && !saved.configuration().win32.hwnd,
-        "the RDP target should replace rather than combine with previous target choices");
-    const auto raw_config = json::open(config_path);
-    require(
-        raw_config && raw_config->get("win32", json::object { }) == json::object { { "bind_later", false }, { "child_session", true } },
-        "the only persisted Win32 fields should be the local target flags");
-
-    {
-        StreamRedirector streams("1\n2\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "a saved RDP target should allow switching to a deferred Win32 window");
-    }
-    const auto deferred = Parser::parse_config(config_path);
-    require(deferred && deferred->win32.bind_later && !deferred->win32.child_session, "the new target should clear the saved RDP option");
-    std::filesystem::remove_all(root);
-}
-
-void test_legacy_device_targets()
-{
-    using namespace MAA_PROJECT_INTERFACE_NS;
-    auto legacy = json::parse(R"({
-        "controller":{"name":"device"},
-        "resource":"default",
-        "task":[],
-        "adb":{"name":"adb-device","adb_path":"adb","address":"127.0.0.1:5555"},
-        "win32":{"bind_later":true}
-    })");
-    const auto parsed = legacy ? Parser::parse_config(*legacy) : std::nullopt;
-    require(
-        parsed && !parsed->adb.harmonyos && !parsed->adb.modavd && parsed->adb.address == "127.0.0.1:5555" && !parsed->win32.child_session
-            && parsed->win32.bind_later,
-        "legacy configs without local target settings must keep ordinary ADB and Win32 behavior");
-    if (legacy) {
-        (*legacy)["adb"]["harmonyos"] = nullptr;
-        (*legacy)["adb"]["modavd"] = nullptr;
-        const auto with_null = Parser::parse_config(*legacy);
-        require(with_null && !with_null->adb.harmonyos && !with_null->adb.modavd, "explicit null extras should keep the ADB target");
-        (*legacy)["adb"]["modavd"] = json::object { { "path", "ModAVD" }, { "console_port", 65536 } };
-        require(!Parser::parse_config(*legacy), "reject a saved ModAVD port outside the valid range");
-        (*legacy)["adb"]["modavd"]["console_port"] = 5554;
-        require(Parser::parse_config(*legacy).has_value(), "accept a valid ModAVD target by itself");
-        (*legacy)["adb"]["harmonyos"] = json::object { { "hdc_path", "hdc" }, { "serial", "" } };
-        require(!Parser::parse_config(*legacy), "reject selecting HDC and ModAVD in the same saved ADB target");
-    }
-}
-
-void test_manual_modavd()
-{
-    using namespace MAA_PROJECT_INTERFACE_NS;
-    const auto root = unique_temp_directory();
-    const auto user = root / "user";
-    const auto config_path = user / "config/maa_pi_config.json";
-    const auto install_path = MaaNS::path_to_utf8_string(root / "ModAVD install");
-    std::filesystem::create_directories(root);
-    std::ofstream(root / "interface.json") << R"({
-        "interface_version":2,
+        "welcome": ["First announcement", "Second announcement"],
         "controller":[{"name":"mobile","type":"Adb"}],
         "resource":[{"name":"default","path":["resource"]}],
         "task":[{"name":"key","entry":"PressKey","default_check":true}]
     })";
     {
-        StreamRedirector streams("4\nadb\n127.0.0.1:5555\n" + install_path + "\n0\n65536\n65535\n8\n");
+        StreamRedirector streams("2\nadb\n127.0.0.1:5555\n8\n");
         Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "configure ModAVD manually");
-        require(streams.output().str().find("console port 65535") != std::string::npos, "show the saved ModAVD target");
+        require(cli.load(root) && cli.interact(), "configure an ADB endpoint manually");
+        const auto output = streams.output().str();
+        const auto first = output.find("First announcement");
+        const auto second = output.find("Second announcement");
+        require(first < second && second < output.find("Select Android device"), "show announcements in order before device selection");
+        require(output.find("First announcement", first + 1) == std::string::npos, "do not repeat first-run announcements");
+        require(
+            output.find("HarmonyOS") == std::string::npos && output.find("ModAVD") == std::string::npos,
+            "only ADB discovery and manual endpoint selection should be offered");
     }
     Configurator configurator;
-    require(configurator.load(root, user) && configurator.check_configuration(), "reload the saved ModAVD target");
+    require(configurator.load(root, user) && configurator.check_configuration(), "reload the ADB target");
     const auto runtime = configurator.generate_runtime();
+    require(
+        configurator.configuration().last_resolved_welcome == std::vector<std::string> { "First announcement", "Second announcement" },
+        "save the first-run announcements");
     const auto* adb = runtime ? std::get_if<RuntimeParam::AdbParam>(&runtime->controller_param) : nullptr;
-    const Configuration::ModAVDDevice expected { install_path, 65535 };
-    require(adb && adb->modavd == expected, "pass the saved ModAVD target to the runner");
-    if (adb && adb->modavd) {
-        for (bool detected : { false, true }) {
-            auto effective = *adb;
-            if (detected) {
-                effective.config = R"({"discovered":true,"extras":{"modavd":{"path":"old","console_port":5556},"other":true}})";
-            }
-            require(apply_modavd_config(effective, *adb->modavd), "apply explicit ModAVD extras with or without detection");
-            const auto extras = json::parse(effective.config);
-            require(
-                extras && extras->get("extras", "modavd", "enable", false)
-                    && extras->get("extras", "modavd", "path", std::string { }) == install_path
-                    && extras->get("extras", "modavd", "console_port", 0) == 65535,
-                "use manual ModAVD values in framework JSON");
-            require(
-                !detected || (extras && extras->get("discovered", false) && extras->get("extras", "other", false)),
-                "preserve unrelated detected settings");
-            require(
-                (effective.screencap & MaaAdbScreencapMethod_EmulatorExtras) && (effective.input & MaaAdbInputMethod_EmulatorExtras),
-                "enable emulator screenshot and input methods");
-        }
-    }
-    {
-        StreamRedirector streams("1\n4\nnew-adb\nnew-address\n" + install_path + "\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "EOF cancels the ModAVD edit");
-        const auto saved = Parser::parse_config(config_path);
-        require(saved && saved->adb.modavd == expected && saved->adb.adb_path == "adb", "EOF preserves the previous complete target");
-    }
-    {
-        StreamRedirector streams("1\n2\nadb\n127.0.0.1:5555\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "switch from ModAVD to ordinary ADB");
-        const auto saved = Parser::parse_config(config_path);
-        require(saved && !saved->adb.modavd && !saved->adb.harmonyos, "switching to ADB clears extras");
-    }
-    {
-        StreamRedirector streams("1\n4\nadb\n127.0.0.1:5555\n" + install_path + "\n5554\n1\n3\n\n\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "switch from ModAVD to HDC");
-        const auto saved = Parser::parse_config(config_path);
-        require(saved && !saved->adb.modavd && saved->adb.harmonyos, "switching to HDC clears extras");
-    }
+    require(
+        adb && adb->adb_path == "adb" && adb->address == "127.0.0.1:5555" && adb->config == "{}" && adb->input == MaaAdbInputMethod_Default
+            && adb->screencap == MaaAdbScreencapMethod_Default,
+        "manual ADB selection only sets the endpoint");
     std::filesystem::remove_all(root);
 }
 
@@ -398,213 +286,48 @@ bool wait_for_file(const std::filesystem::path& path, std::chrono::seconds timeo
     return std::filesystem::exists(path);
 }
 
-bool monitor_exited(const std::filesystem::path& pid_file)
-{
-    long pid = 0;
-    if (!(std::ifstream(pid_file) >> pid) || pid <= 0) {
-        return false;
-    }
-#ifdef _WIN32
-    const auto process = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
-    if (!process) {
-        return GetLastError() == ERROR_INVALID_PARAMETER;
-    }
-    const bool exited = WaitForSingleObject(process, 2000) == WAIT_OBJECT_0;
-    CloseHandle(process);
-    return exited;
-#else
-    using namespace std::chrono_literals;
-    const auto deadline = std::chrono::steady_clock::now() + 2s;
-    do {
-        if (::kill(static_cast<pid_t>(pid), 0) == -1 && errno == ESRCH) {
-            return true;
-        }
-        std::this_thread::sleep_for(10ms);
-    } while (std::chrono::steady_clock::now() < deadline);
-    return false;
-#endif
-}
-
-void test_hdc_device_target(const std::filesystem::path& fake_hdc)
+void test_cancellation(const std::filesystem::path& library)
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
     const auto root = unique_temp_directory();
-    const auto user = root / "user";
-    const auto config_path = user / "config/maa_pi_config.json";
-    auto hdc = root / "fake hdc";
-    hdc += fake_hdc.extension();
     std::filesystem::create_directories(root / "resource/pipeline");
-    std::filesystem::copy_file(fake_hdc, hdc);
-    std::ofstream(root / "interface.json") << R"({
-        "interface_version":2,
-        "controller":[{"name":"mobile","type":"Adb"}],
-        "resource":[{"name":"default","path":["resource"]}],
-        "task":[{"name":"key","entry":"PressKey","default_check":true}]
+    std::ofstream(root / "resource/pipeline/input.json") << R"({
+        "PressKey":{"recognition":"DirectHit","action":"ClickKey","key":4,"post_delay":10000},
+        "Queued":{"recognition":"DirectHit","action":"ClickKey","key":3}
     })";
-    std::ofstream(root / "resource/pipeline/input.json")
-        << R"({"PressKey":{"recognition":"DirectHit","action":"ClickKey","key":4,"timeout":100}})";
-    const auto hdc_path = MaaNS::path_to_utf8_string(hdc);
-    {
-        StreamRedirector streams("3\n" + hdc_path + "\nconfigured-device\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "the Adb target menu should configure HarmonyOS HDC");
-        require(streams.output().str().find("configured-device") != std::string::npos, "the preview should show the selected serial");
-        require(!std::filesystem::exists(root / "monitor.pid"), "selecting HDC should not connect to a device");
-    }
-    {
-        Configurator config;
-        require(config.load(root, user) && config.check_configuration(), "the saved HDC target should reload");
-        const auto runtime = config.generate_runtime();
-        const auto* adb = runtime ? std::get_if<RuntimeParam::AdbParam>(&runtime->controller_param) : nullptr;
-        require(
-            adb && adb->harmonyos == Configuration::HarmonyOSDevice { hdc_path, "configured-device" },
-            "the saved HDC target should use the Adb runtime alternative with HarmonyOS selected");
-    }
-    auto run_saved = [&](bool should_pass, std::string_view serial) {
-        std::filesystem::remove(root / "monitor.pid");
-        std::filesystem::remove(root / "last-key");
-        StreamRedirector streams;
-        Interactor cli(user);
-        const bool loaded = cli.load(root);
-        require(loaded && cli.run() == should_pass, "a direct run should use the saved HDC target and report the task outcome");
-        std::string sent_to;
-        std::ifstream(root / "last-key") >> sent_to;
-        require(sent_to == serial, "the ClickKey task should send the translated key to the expected HDC serial");
-        require(monitor_exited(root / "monitor.pid"), "the HDC monitor should be released after the run");
-    };
-    run_saved(true, "configured-device");
-    {
-        std::filesystem::remove(root / "last-key");
-        std::filesystem::remove(root / "monitor.pid");
-        bool available = false;
-        if (Runner::supports_wechat_ocr()) {
-            auto* resource = MaaResourceCreate();
-            require(resource != nullptr, "create an empty resource to probe WeChatOCR availability");
-            if (resource) {
-                char options[] = "{}";
-                available = MaaResourceSetOption(resource, MaaResOption_WeChatOCR, options, sizeof(options) - 1);
-                MaaResourceDestroy(resource);
-            }
+    RuntimeParam runtime;
+    runtime.controller_param = RuntimeParam::CustomParam { MaaNS::path_to_utf8_string(library), "{}" };
+    runtime.resource_path.emplace_back(root / "resource");
+    runtime.primary_resource_count = 1;
+    runtime.task = { { "key", "PressKey", json::object { } }, { "queued", "Queued", json::object { } } };
+    const auto original = std::filesystem::current_path();
+    std::filesystem::current_path(root);
+    for (bool startup : { true, false }) {
+        if (startup) {
+            std::ofstream("hold-connect").put('\n');
         }
-        StreamRedirector streams;
-        Interactor cli(user, nullptr, true);
-        require(cli.load(root) && cli.run() == available, "an explicit WeChatOCR run requires an available runtime");
-        require(std::filesystem::exists(root / "last-key") == available, "WeChatOCR failure must stop before running tasks");
-        require(
-            available ? monitor_exited(root / "monitor.pid") : !std::filesystem::exists(root / "monitor.pid"),
-            "the HDC monitor must be absent after a WeChatOCR run or preflight failure");
-    }
-    require(!std::filesystem::exists(root / "listed-targets"), "an explicit serial should not trigger device discovery");
-    std::ofstream(root / "fail-key").put('\n');
-    run_saved(false, "configured-device");
-    std::filesystem::remove(root / "fail-key");
-    {
-        std::filesystem::remove(root / "monitor.pid");
-        std::filesystem::remove(root / "last-key");
-        std::ofstream(root / "hold-connect").put('\n');
-        Configurator config;
-        require(config.load(root, user), "load the HDC controller for startup cancellation");
-        auto runtime = config.generate_runtime();
-        require(runtime.has_value(), "generate the runtime for startup cancellation");
-        if (runtime) {
-            RunCancellation cancellation;
-            bool connecting = false;
-            bool accepted = false;
-            std::thread interrupt([&] {
-                connecting = wait_for_file(root / "connecting", std::chrono::seconds(8));
-                if (connecting) {
-                    accepted = cancellation.request(130);
-                }
-                std::ofstream(root / "release-connect").put('\n');
-            });
-            const bool completed = Runner::run(*runtime, &cancellation);
-            interrupt.join();
-            require(connecting && accepted, "cancellation must be accepted while the controller connects");
-            require(!completed && cancellation.exit_code() == 130, "the cancelled startup must report its exit code");
-            require(!std::filesystem::exists(root / "last-key"), "a cancelled startup must not run tasks");
-            require(
-                !std::filesystem::exists(root / "monitor.pid") || monitor_exited(root / "monitor.pid"),
-                "a cancelled startup must release any HDC monitor");
-        }
-        std::filesystem::remove(root / "hold-connect");
-    }
-    {
-        std::filesystem::remove(root / "monitor.pid");
-        std::filesystem::remove(root / "last-key");
-        Configurator config;
-        require(config.load(root, user), "load the HDC controller for the cancellation test");
-        auto runtime = config.generate_runtime();
-        require(runtime && runtime->task.size() == 1, "generate the tasks for cancellation");
-        if (runtime && runtime->task.size() == 1) {
-            auto queued = runtime->task.front();
-            queued.name = "queued";
-            queued.pipeline_override = json::object { { "PressKey", json::object { { "key", 3 } } } };
-            runtime->task.front().pipeline_override = json::object { { "PressKey", json::object { { "post_delay", 10000 } } } };
-            runtime->task.emplace_back(std::move(queued));
-            RunCancellation cancellation;
-            require(!cancellation.request(130), "an idle run must not accept a cancellation");
-            bool task_started = false;
-            bool invalid_rejected = false;
-            std::thread interrupt([&] {
-                task_started = wait_for_file(root / "last-key", std::chrono::seconds(8));
-                if (!task_started) {
-                    return;
-                }
-                const bool zero_rejected = !cancellation.request(0);
-                const bool negative_rejected = !cancellation.request(-2);
-                invalid_rejected = zero_rejected && negative_rejected;
-                cancellation.request(130);
+        RunCancellation cancellation;
+        require(!cancellation.request(130), "an idle run must reject cancellation");
+        bool accepted = false;
+        std::thread interrupt([&] {
+            if (wait_for_file(startup ? "connecting" : "last-key", std::chrono::seconds(8))) {
+                accepted = !cancellation.request(0) && !cancellation.request(-2) && cancellation.request(130);
                 cancellation.request(143);
-            });
-            const bool completed = Runner::run(*runtime, &cancellation);
-            interrupt.join();
-            require(task_started, "the task must reach its first key event before testing cancellation");
-            if (task_started) {
-                require(invalid_rejected, "non-positive exit codes must not consume an active cancellation");
-                require(!completed, "cancelling an active run must return failure");
-                require(cancellation.exit_code() == 130, "the first cancellation must keep its exit code");
             }
-            require(!std::filesystem::exists(root / "queued-key"), "the queued task should not send input");
-            require(monitor_exited(root / "monitor.pid"), "the HDC monitor should be released after cancellation");
-        }
-    }
-    {
-        StreamRedirector streams("1\n3\n" + hdc_path + "\n\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "the HDC target should allow switching to automatic serial selection");
-    }
-    run_saved(true, "auto-device");
-    require(std::filesystem::exists(root / "listed-targets"), "a blank saved serial should discover the single listed target");
-    {
-        StreamRedirector streams("1\n2\nunused-adb\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "EOF while changing from HDC to ADB should exit cleanly");
-        const auto config = Parser::parse_config(config_path);
+            std::ofstream("release-connect").put('\n');
+        });
+        const bool completed = Runner::run(runtime, &cancellation);
+        interrupt.join();
         require(
-            config && config->adb.harmonyos && config->adb.harmonyos->hdc_path == hdc_path && config->adb.harmonyos->serial.empty(),
-            "an interrupted change should leave the saved HDC target intact");
-    }
-    {
-        StreamRedirector streams("1\n2\nadb\n127.0.0.1:5555\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "a saved HDC target should allow switching back to the legacy ADB mode");
-        Configurator config;
-        require(config.load(root, user) && config.check_configuration(), "the restored ADB target should reload");
-        const auto runtime = config.generate_runtime();
-        const auto* adb = runtime ? std::get_if<RuntimeParam::AdbParam>(&runtime->controller_param) : nullptr;
+            accepted && !completed && cancellation.exit_code() == 130,
+            "cancel during connection or a task and keep the first exit code");
         require(
-            adb && !adb->harmonyos && adb->adb_path == "adb" && adb->address == "127.0.0.1:5555",
-            "the runtime should use ADB after switching back");
+            std::filesystem::exists("last-key") != startup && !std::filesystem::exists("queued-key"),
+            "cancellation must stop subsequent actions");
+        require(std::filesystem::remove("released"), "cancellation must release the controller");
+        std::filesystem::remove("hold-connect");
     }
-    {
-        StreamRedirector streams("1\n3\n\n\n8\n");
-        Interactor cli(user);
-        require(cli.load(root) && cli.interact(), "HDC selection should accept the default executable and automatic serial selection");
-        const auto config = Parser::parse_config(config_path);
-        require(
-            config && config->adb.harmonyos == Configuration::HarmonyOSDevice { "hdc", "" },
-            "selecting HDC again should store the default executable instead of reusing the ADB path");
-    }
+    std::filesystem::current_path(original);
     std::filesystem::remove_all(root);
 }
 
@@ -643,15 +366,17 @@ void test_macos_input_methods()
         { "native-ios", "GlobalEvent", MaaMacOSInputMethod_Gesture, "Gesture" },
         { "background", "Gesture", MaaMacOSInputMethod_PostToPid, "PostToPid" },
         { "foreground", "Gesture", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
-        { "default-input", "Gesture", MaaMacOSInputMethod_Gesture, "Gesture" },
+        { "default-input", "Gesture", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
         { "default-input", "", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
         { "default-input", "unknown", MaaMacOSInputMethod_GlobalEvent, "GlobalEvent" },
     };
     for (const auto& [controller, local, method, preview] : cases) {
         config.controller.name = controller;
-        config.macos.input = local;
         const auto user = unique_temp_directory();
-        require(configurator.save(user), "the macOS input preference should save");
+        auto saved = json::value(config);
+        saved["macos"]["input"] = local;
+        std::filesystem::create_directories(user / "config");
+        std::ofstream(user / "config/maa_pi_config.json") << saved.to_string();
         Configurator restored;
         require(restored.load(root, user), "the saved macOS input preference should reload");
         const auto runtime = restored.generate_runtime();
@@ -680,7 +405,7 @@ void test_linux_capture_methods()
     const auto user = root / "user";
     const std::pair<const char*, MaaLinuxScreencapMethod> methods[] = {
         { "ExtImage", MaaLinuxScreencapMethod_ExtImage },
-        { "Weston", MaaLinuxScreencapMethod_Weston },
+        { "Wlr", MaaLinuxScreencapMethod_Wlr },
     };
     for (const auto& [name, method] : methods) {
         std::ofstream(root / "interface.json") << R"({"interface_version":2,
@@ -701,9 +426,12 @@ void test_linux_capture_methods()
         config.lnx.wlr_socket_path = "wayland-2";
         const auto overridden = configurator.generate_runtime();
         require(
-            overridden && std::get<RuntimeParam::LinuxParam>(overridden->controller_param).wlr_socket_path == "wayland-2",
-            "the selected socket overrides the project default");
+            overridden && std::get<RuntimeParam::LinuxParam>(overridden->controller_param).wlr_socket_path == "wayland-1",
+            "a saved socket must not override the project");
     }
+    const auto weston = json::parse(
+        R"({"interface_version":2,"controller":[{"name":"device","type":"Linux","linux":{"screencap":"Weston"}}],"resource":[{"name":"default","path":["resource"]}]})");
+    require(weston && !Parser::parse_interface(*weston), "Weston is not a PI capture method");
     std::filesystem::remove_all(root);
 }
 
@@ -1100,12 +828,8 @@ bool remove_configuration_acl(const std::filesystem::path& path)
 
 int main(int argc, char** argv)
 {
-    if (argc == 3 && std::string_view(argv[1]) == "--device-targets") {
-        test_win32_bind_later();
-        test_legacy_device_targets();
-        test_manual_modavd();
-        test_win32_child_desktop();
-        test_hdc_device_target(std::filesystem::path(argv[2]));
+    if (argc == 3 && std::string_view(argv[1]) == "--cancellation") {
+        test_cancellation(std::filesystem::path(argv[2]));
         return failures == 0 ? 0 : 1;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--text-content-only") {
@@ -1116,7 +840,9 @@ int main(int argc, char** argv)
 
     const std::filesystem::path fixture_dir = MAAPICLI_TEST_FIXTURE_DIR;
     test_custom_controller();
-    test_win32_bind_later();
+    test_project_targets();
+    test_gamepad();
+    test_adb_device();
     test_macos_input_methods();
     test_linux_capture_methods();
     test_preset_controller_filter(fixture_dir.parent_path() / "pi_extensions");
@@ -1158,7 +884,7 @@ int main(int argc, char** argv)
             interface_stream << R"json(
 {
     "interface_version": 2,
-    "controller": [ { "name": "macos-controller", "type": "MacOS" } ],
+    "controller": [ { "name": "macos-controller", "type": "MacOS", "macos":{"title_regex":"^MaaPiCliNoSuchWindow$"} } ],
     "resource": [ { "name": "default-resource", "path": [ "resource" ] } ],
     "task": [ { "name": "main-task", "entry": "MainTask" } ],
     "pretask": { "name": "prepare-window", "exec": "/bin/sh", "args": [ "-c", "echo run >> pretask-runs.txt" ] }
@@ -1186,11 +912,7 @@ int main(int argc, char** argv)
             require(interactor.load(resource_dir), "the macOS window fixture should load");
             require(!interactor.run(), "an unresolved macOS window should not start a controller");
             const bool prompted = redirector.output().str().find("Title regex:") != std::string::npos;
-#if defined(__APPLE__)
-            require(prompted, "a missing or stale macOS window ID should request window selection");
-#else
-            require(!prompted, "an unsupported macOS controller should not request window selection");
-#endif
+            require(!prompted, "a missing or stale macOS window must use the project regex");
         }
 
         std::ifstream saved_stream(macos_user_dir / "config/maa_pi_config.json");
@@ -1946,136 +1668,39 @@ int main(int argc, char** argv)
         configuration.resource = "default";
         configuration.task.push_back({ "capture", { } });
         require(configurator.check_configuration(), "iOS controller should be selected by name");
-        configuration.ios.screencap = "ScreenshotService";
+        configuration.ios.udid = "stale-phone";
         const auto runtime = configurator.generate_runtime();
         const auto* ios = runtime ? std::get_if<RuntimeParam::IOSParam>(&runtime->controller_param) : nullptr;
         require(
             ios && ios->udid == "test-iphone" && ios->connection == MaaIOSConnectionMethod_WiFi,
             "iOS runtime should use project device defaults");
-        require(ios && ios->screencap == MaaIOSScreencapMethod_ScreenshotService, "saved iOS screencap choice should override the project");
+        require(ios && ios->screencap == MaaIOSScreencapMethod_Stream, "use the project capture method");
         require(ios && ios->config.find("17424") != std::string::npos, "iOS server configuration should reach the runtime");
-        configuration.ios.config = { { "max_fps", 15 } };
-        const auto merged_runtime = configurator.generate_runtime();
-        const auto* merged = merged_runtime ? std::get_if<RuntimeParam::IOSParam>(&merged_runtime->controller_param) : nullptr;
-        const auto merged_options = merged ? json::parse(merged->config) : std::nullopt;
-        require(
-            merged_options && merged_options->get("server_port", 0) == 17424 && merged_options->get("max_fps", 0) == 15,
-            "user fields must merge with project server settings");
-        configuration.ios.config = { };
-        configuration.ios.connection = "USB";
-        const auto usb_runtime = configurator.generate_runtime();
-        const auto* usb = usb_runtime ? std::get_if<RuntimeParam::IOSParam>(&usb_runtime->controller_param) : nullptr;
-        require(usb && usb->connection == MaaIOSConnectionMethod_USB, "saved USB connection should override project Wi-Fi");
-        const auto usb_options = usb ? json::parse(usb->config) : std::nullopt;
-        require(usb_options && !usb_options->contains("wifi_address"), "USB must ignore project Wi-Fi addresses");
-        configuration.ios.connection = "Auto";
-        const auto auto_runtime = configurator.generate_runtime();
-        const auto* automatic = auto_runtime ? std::get_if<RuntimeParam::IOSParam>(&auto_runtime->controller_param) : nullptr;
-        const auto auto_options = automatic ? json::parse(automatic->config) : std::nullopt;
-        require(
-            auto_options && auto_options->get("wifi_address", std::string()) == "10.0.0.1",
-            "Auto must preserve an explicit project Wi-Fi address");
-        for (const auto& address : { "10.0.0.99", "auto", "" }) {
-            configuration.ios.config = { { "wifi_address", address }, { "max_fps", 15 } };
-            const auto selected_runtime = configurator.generate_runtime();
-            const auto* selected = selected_runtime ? std::get_if<RuntimeParam::IOSParam>(&selected_runtime->controller_param) : nullptr;
-            const auto selected_options = selected ? json::parse(selected->config) : std::nullopt;
+        std::filesystem::create_directories(ios_user_dir / "config");
+        auto legacy = json::value(configuration);
+        legacy["ios"]["connection"] = "USB";
+        legacy["ios"]["screencap"] = "ScreenshotService";
+        legacy["ios"]["config"] = json::object { { "server_port", 12345 } };
+        std::ofstream(ios_user_dir / "config/maa_pi_config.json") << legacy.to_string();
+        {
+            StreamRedirector redirector("1\n8\n");
+            Interactor cli(ios_user_dir);
+            require(cli.load(resource_dir) && cli.interact(), "use the project iOS target without further prompts");
+            const auto output = redirector.output().str();
             require(
-                selected && selected->connection == MaaIOSConnectionMethod_Auto && selected_options
-                    && selected_options->get("wifi_address", std::string("missing")) == address
-                    && selected_options->get("server_port", 0) == 17424 && selected_options->get("max_fps", 0) == 15,
-                "Auto must preserve explicit, discovery and empty Wi-Fi addresses alongside unrelated options");
+                output.find("UDID: test-iphone") != std::string::npos && output.find("Connection: WiFi") != std::string::npos
+                    && output.find("Screencap: Stream") != std::string::npos && output.find("Choose connection method") == std::string::npos
+                    && output.find("Choose device action") == std::string::npos,
+                "preview the declared iOS settings");
         }
-        configuration.ios.config = { };
-        configuration.ios.connection = "invalid";
-        require(!configurator.generate_runtime(), "unknown iOS transport must fail runtime generation");
-        configuration.ios.connection.clear();
-        configuration.ios.udid = "saved-iphone";
-        require(configurator.save(ios_user_dir), "iOS user configuration should save");
-        {
-            StreamRedirector redirector("1\n\n3\n10.0.0.99\n3\n8\n");
-            Interactor interactor(ios_user_dir);
-            require(interactor.load(resource_dir), "saved iOS configuration should load in the CLI");
-            require(interactor.interact(), "iOS device and screencap selection should complete");
-        }
-        auto saved = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
+        Configurator restored;
+        require(restored.load(resource_dir, ios_user_dir), "reload iOS configuration");
+        const auto restored_runtime = restored.generate_runtime();
+        const auto* active = restored_runtime ? std::get_if<RuntimeParam::IOSParam>(&restored_runtime->controller_param) : nullptr;
         require(
-            saved && saved->ios.udid == "saved-iphone" && saved->ios.screencap == "Stream|ScreenshotService",
-            "iOS selection should preserve the UDID and save the combined screencap method");
-        require(saved && saved->ios.config.get("wifi_address", std::string()) == "10.0.0.99", "Wi-Fi selection should save its address");
-        {
-            StreamRedirector redirector("1\n\n1\n\n2\n8\n");
-            Interactor interactor(ios_user_dir);
-            require(interactor.load(resource_dir) && interactor.interact(), "switching from Wi-Fi to Auto should complete");
-        }
-        saved = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        require(
-            saved && saved->ios.connection == "Auto" && saved->ios.config.get("wifi_address", std::string()) == "10.0.0.99"
-                && saved->ios.config.get("server_port", 0) == 17424,
-            "Auto must preserve a supplied Wi-Fi address and server settings");
-        {
-            StreamRedirector redirector("1\n\n1\n-\n2\n8\n");
-            Interactor interactor(ios_user_dir);
-            require(interactor.load(resource_dir) && interactor.interact(), "clearing the Auto Wi-Fi address should complete");
-        }
-        saved = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        require(
-            saved && saved->ios.connection == "Auto" && saved->ios.config.get("wifi_address", std::string("missing")).empty()
-                && saved->ios.config.get("server_port", 0) == 17424,
-            "an explicitly empty address must override the project address without losing server settings");
-        Configurator search_fixture;
-        require(search_fixture.load(resource_dir, ios_user_dir), "saved iOS device selection fixture should load");
-        search_fixture.configuration().ios.config["server_port"] = -1;
-        require(search_fixture.save(ios_user_dir), "unavailable discovery endpoint should save for the offline menu test");
-        {
-            StreamRedirector redirector("1\n2\nother-iphone\n1\n\n2\n8\n");
-            Interactor interactor(ios_user_dir);
-            require(interactor.load(resource_dir) && interactor.interact(), "saved iOS devices should allow another discovery attempt");
-            require(
-                redirector.output().str().find("Searching USB and Wi-Fi iOS devices") != std::string::npos,
-                "Search devices must invoke discovery even when a UDID is already saved");
-        }
-        saved = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        require(saved && saved->ios.udid == "other-iphone", "failed discovery should allow entering a different UDID");
-        {
-            StreamRedirector redirector("1\n3\nmanual-iphone\n1\n\n2\n8\n");
-            Interactor interactor(ios_user_dir);
-            require(interactor.load(resource_dir) && interactor.interact(), "a saved device should allow direct manual replacement");
-            require(
-                redirector.output().str().find("Searching USB and Wi-Fi iOS devices") == std::string::npos,
-                "manual replacement must not require a discovery connection");
-        }
-        saved = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        require(saved && saved->ios.udid == "manual-iphone", "manual device selection should replace the saved UDID");
-        require(search_fixture.load(resource_dir, ios_user_dir), "discovery fixture should reload after selection");
-        search_fixture.configuration().ios.config["server_port"] = 17424;
-        require(search_fixture.save(ios_user_dir), "discovery fixture should restore the server port");
-        saved = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        {
-            StreamRedirector redirector("1\n");
-            Interactor interactor(ios_user_dir);
-            require(interactor.load(resource_dir), "iOS EOF fixture should load");
-            require(interactor.interact(), "EOF during iOS configuration should exit cleanly");
-            require(
-                redirector.output().str().find("Choose screencap method") == std::string::npos,
-                "EOF at the device menu should not advance to screencap selection");
-        }
-        const auto after_eof = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        require(after_eof && saved && after_eof->ios == saved->ios, "aborted iOS selection should not overwrite saved configuration");
-        Configurator first_writer, second_writer;
-        require(
-            first_writer.load(resource_dir, ios_user_dir) && second_writer.load(resource_dir, ios_user_dir),
-            "concurrent iOS configurations should load");
-        first_writer.configuration().ios.udid = "first-writer";
-        first_writer.configuration().ios.config["max_fps"] = 10;
-        second_writer.configuration().ios.screencap = "Stream";
-        second_writer.configuration().ios.config["hardware_decode"] = false;
-        require(first_writer.save(ios_user_dir) && second_writer.save(ios_user_dir), "independent iOS edits should save");
-        const auto combined = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
-        require(
-            combined && combined->ios.udid == "first-writer" && combined->ios.screencap == "Stream"
-                && combined->ios.config.get("max_fps", 0) == 10 && combined->ios.config.contains("hardware_decode"),
-            "concurrent writers must preserve independent iOS fields and config keys");
+            active && active->connection == MaaIOSConnectionMethod_WiFi && active->screencap == MaaIOSScreencapMethod_Stream
+                && active->config.find("17424") != std::string::npos,
+            "old iOS settings cannot change the controller");
 
         std::filesystem::create_directories(resource_dir);
         {
@@ -2083,7 +1708,7 @@ int main(int argc, char** argv)
             stream << R"json({
                 "interface_version": 2,
                 "controller": [
-                    {"name": "ios", "type": "IOS", "ios": {"udid": "phone-a"}},
+                    {"name": "ios", "type": "IOS"},
                     {"name": "second", "type": "IOS", "ios": {
                         "udid": "phone-b", "connection": "USB", "screencap": "ScreenshotService",
                         "config": {"server_port": 17425}
@@ -2094,15 +1719,26 @@ int main(int argc, char** argv)
             })json";
         }
         {
-            StreamRedirector redirector("1\n2\n\n\n\n8\n");
+            StreamRedirector redirector("1\n2\n8\n");
             Interactor interactor(ios_user_dir);
             require(interactor.load(resource_dir) && interactor.interact(), "switching iOS controllers should complete");
         }
-        const auto second = Parser::parse_config(ios_user_dir / "config/maa_pi_config.json");
+        Configurator switched;
+        require(switched.load(resource_dir, ios_user_dir), "reload the second controller");
+        const auto second = switched.generate_runtime();
+        const auto* phone = second ? std::get_if<RuntimeParam::IOSParam>(&second->controller_param) : nullptr;
         require(
-            second && second->controller.name == "second" && second->ios.udid == "phone-b" && second->ios.connection == "USB"
-                && second->ios.screencap == "ScreenshotService" && second->ios.config.get("server_port", 0) == 17425,
-            "new controller must use its own device, settings and default menu choices");
+            phone && phone->udid == "phone-b" && phone->connection == MaaIOSConnectionMethod_USB
+                && phone->screencap == MaaIOSScreencapMethod_ScreenshotService && phone->config.find("17425") != std::string::npos,
+            "new controller must use its own device and settings");
+        switched.configuration().controller.name = "ios";
+        switched.configuration().ios.udid = "selected-phone";
+        const auto automatic = switched.generate_runtime();
+        const auto* selected = automatic ? std::get_if<RuntimeParam::IOSParam>(&automatic->controller_param) : nullptr;
+        require(
+            selected && selected->udid == "selected-phone" && selected->connection == MaaIOSConnectionMethod_Auto
+                && selected->screencap == MaaIOSScreencapMethod_Default,
+            "allow selecting a device when PI omits the UDID");
         std::filesystem::remove_all(resource_dir);
         std::filesystem::remove_all(ios_user_dir);
     }

@@ -83,53 +83,40 @@ MaaFramework 支持 WebGPU 推理后端；官方依赖包不再提供 CoreML。M
 将 `library` 写为相对于入口 `interface.json` 的动态库路径，并随包提供与宿主平台及架构匹配的文件。可省略 `config`，此时动态库收到空 JSON 对象。
 选择控制器和预览配置只读取声明；运行任务时，MaaPiCli 加载选定项目的动态库，以当前进程的权限执行其代码。请仅运行来源可信的项目。
 
-## WeChatOCR
+## 控制器与设备选择
 
-Windows x64 和 Linux x64 可用 `MaaPiCli --wechat-ocr` 进入交互模式，或用 `MaaPiCli -d --wechat-ocr` 直接运行。将 WeChatOCR SDK 放在 MaaFramework 动态库旁或包的 `lib` 目录，并安装兼容的微信运行时。框架会自动查找 SDK 和运行时。
+MaaPiCli 按 `interface.json` 的控制器声明和 PI 默认值运行。交互模式和 `-d` 使用相同规则。旧配置中额外保存的连接方式、截图和输入选项会被忽略。
 
-在需要使用的 Pipeline OCR 节点中设置 `"engine": "WeChatOCR"`。省略该字段的节点继续使用默认 OCR 引擎。CLI 开关只对当前进程生效。
+`Adb` 支持自动发现设备或手动输入 ADB 路径和地址，截图和输入方式由框架自动识别。原先使用 HDC 的配置需要重新选择 ADB 设备。
 
 ## 取消运行
 
 前置脚本运行完毕后，按 Ctrl+C 可取消本次启动或正在执行及排队的任务。启动期间，CLI 会等当前控制器、资源或 Agent 的调用返回，然后停止启动并清理已取得的资源。任务执行期间会先请求停止任务，再关闭控制器。Ctrl+C 的退出码为 `130`。POSIX 上也可发送 SIGTERM，退出码为 `143`。
 
-## 手动连接 ModAVD
-
-在项目的 `Adb` 设备菜单选择 **Manual ModAVD (ADB + EmulatorExtras)**，填写 ADB 程序路径、设备地址、ModAVD 安装目录和该实例的控制台端口。安装目录应包含 ModAVD 自带的 `extras` 库。CLI 会保存这些参数，并在运行时启用 ModAVD 截图和输入。若 Toolkit 同时发现该实例，手填的安装目录和端口优先。
-
-## HarmonyOS 与 Windows 子桌面
-
-这两项是 MaaPiCli 的本地目标选项，不新增 ProjectInterface 控制器类型，也不改变项目原有 ADB 或 Win32 的默认行为。
-
-在项目的 `Adb` 设备菜单选择 **HarmonyOS device (HDC)**，然后输入自行安装的 HDC 可执行文件和设备序列号。可执行文件留空时使用 `PATH` 中的 `hdc`。序列号留空时，运行任务前 `hdc list targets` 必须恰好返回一台设备。项目流水线也需适配 HarmonyOS，例如 `StartApp` 的 `package` 填写 bundle 或 bundle/ability。
-
-在 Windows 上，可在 `Win32` 目标菜单选择 **Windows child desktop (RDP Provider)**。启动时如出现 Windows 授权或登录提示，请在主桌面完成操作。Provider 对整个子桌面截图和输入，不使用项目为主桌面窗口设置的匹配条件，也不支持 `BindTarget`。CLI 只保存目标选择，不保存连接凭据。每次运行都会启动 Provider，结束后会停止 Provider 并断开子桌面，子桌面上已打开的应用会保留。
-
-应用可以预先在子桌面打开，也可以由流水线的 `StartApp` 启动。在 `package` 中填写 Windows 命令行，含空格的可执行文件路径须用双引号括起。`StopApp` 的 `package` 则填写可执行文件名（如 `Example.exe`），只作用于子桌面会话。PI `pretask` 仍在 MaaPiCli 所在的主会话执行，不会把应用启动到子桌面。
-
 ## Linux 控制器
 
 MaaPiCli 支持解析 ProjectInterface 的 `controller.linux` 配置，创建 `MaaLinuxControllerCreate` 控制器，并支持 `controller.display_expand` 截图缩放。
 
-CLI 可组合以下 Linux 截图和输入方式：
+项目可在 `controller.linux` 中组合以下截图和输入方式。
 
 | 能力 | 配置值 | 说明 |
 |------|--------|------|
 | 截图 | `Wlr` | 需要 Wayland socket 与合成器的 `wlr-screencopy-unstable-v1` 支持 |
 | 截图 | `ExtImage` | 使用 Wayland 合成器的 `ext-image-copy-capture-v1` 协议 |
-| 截图 | `Weston` | 使用 Weston 的 `weston_capture_v1` 协议，需要合成器授权抓取输出 |
 | 截图 | `PipeWire` | `pipewire_source: Gamescope` 自动发现 gamescope 节点；`Portal` 通过 xdg-desktop-portal 打开 ScreenCast 流 |
-| 输入 | `Wlr` | 需要 wlroots 虚拟键盘和虚拟指针协议，会提示输入 Wayland socket |
+| 输入 | `Wlr` | 需要 wlroots 虚拟键盘和虚拟指针协议 |
 | 输入 | `UInput` | 需要访问 `/dev/uinput`，会提示输入绝对坐标范围的宽度和高度 |
 | 输入 | `Libei` | 需要 EIS socket，会提示输入其路径；文本输入需要系统 libei 支持文本输入 |
 
-对需要 Wayland socket 的截图或输入方式，可在 `controller.linux.wlr_socket_path` 提供项目默认值，或在配置控制器时发现或输入路径。选择 Weston 时，CLI 将该路径作为 `weston_socket_path` 传给框架。
+项目指定 `Wlr` 或 `ExtImage` 截图，或指定 `Wlr` 输入时，须在 `controller.linux.wlr_socket_path` 提供 Wayland socket 路径。
 
 `controller.linux.use_win32_vk_code` 可把 Win32 Virtual-Key 键码转换为 Linux evdev 键码。Linux 运行环境仍需按 MaaFramework 文档准备 Wayland、PipeWire、Portal、libei 或 uinput 相关权限和服务。
 
-## Win32 冷启动
+## Win32 和 Gamepad 控制器
 
-配置 Win32 控制器时，选择 `Start without a window` 可保存延迟绑定设置。此后 `-d` 可在窗口出现前连接，流水线可先执行 `StartApp`，再用 `BindTarget` 选择窗口。默认截图方式同时支持窗口和主显示器，已选窗口启动后也可用 `BindTarget` 切换。若在项目中指定了截图方式，请选择支持目标窗口或桌面的方式。
+`Win32` 连接前必须找到符合项目 `class_regex` 和 `window_regex` 的窗口。匹配多个窗口时，由用户选择其中一个。连接后，项目仍可通过 Pipeline 的 `BindTarget` 切换目标。
+
+`Gamepad` 使用项目的 `gamepad_type`，省略时默认为 `Xbox360`。仅在项目声明窗口正则时选择截图窗口。
 
 ## macOS 控制器
 
@@ -139,11 +126,11 @@ CLI 可组合以下 Linux 截图和输入方式：
 {"name":"Native iOS App","type":"MacOS","macos":{"input":"Gesture"}}
 ```
 
-项目声明的 `macos.input` 优先。项目未声明时，可在 CLI 的 **Input method** 提示中输入 `Gesture`、`PostToPid` 或 `GlobalEvent`。未选择输入方式时默认使用 `GlobalEvent`。
+项目通过 `macos.input` 指定输入方式，省略时默认为 `GlobalEvent`。
 
 请授予辅助功能权限及截图所需的屏幕录制权限。手势仅支持单触点（`contact=0`），`MultiSwipe` 只能包含一条路径，不支持 `Scroll` 或仅悬停移动（`only_hover: true`）。该模式依赖 macOS 私有 API，滑动表现和系统兼容性可能变化。详见 [MaaFramework 控制方式说明](https://github.com/MaaXYZ/MaaFramework/blob/v6.1.0-beta.2/docs/zh_cn/2.4-%E6%8E%A7%E5%88%B6%E6%96%B9%E5%BC%8F%E8%AF%B4%E6%98%8E.md#macos-input)。
 
-macOS 控制器会在所选 `pretask` 执行完成后，确认已保存的 `macos.window_id` 仍在当前窗口列表中，再用它恢复连接；每个 pretask 在本次运行中只执行一次。`macos.title` 可以为空：隐藏标题栏的窗口也可能没有标题，`-d` 运行不会因此再次要求选择窗口。窗口 ID 缺失或已失效时，使用配置的标题正则重新选择；未配置正则时会提示输入，`^$` 可匹配空标题。重新选择后的 ID 会用于实际控制器并保存到配置。pretask 失败、取消或选择失败会停止本次运行，并保留原配置。
+MaaPiCli 在所选 `pretask` 执行完成后检查已保存的窗口 ID 和当前窗口标题。ID 失效或标题不匹配时，重新列出符合项目 `macos.title_regex` 的窗口。省略正则时匹配所有窗口，包括空标题窗口。选择失败会保留原配置。
 
 如果 pretask 负责启动应用或重建窗口，应等待窗口准备就绪后退出。
 
@@ -159,8 +146,7 @@ xdb -s '<UDID>' ddi prepare --wifi auto
 ```
 
 在项目的 `interface.json` 中声明 `"type": "IOS"`，运行 MaaPiCli 后选择该控制器。
-CLI 可以发现设备或手动输入 UDID，选择 Auto、USB 或 Wi-Fi 连接，以及 `Stream`、`ScreenshotService` 或两者组合的取图方式。重新配置时，可保留当前设备、重新搜索设备列表，或手动输入其他 UDID。
-UDID、连接方式、取图方式和可选的 `config.server_port` 保存在 `config/maa_pi_config.json`；配对凭据与 DDI 由 xdb 管理。
+项目指定 `ios.udid` 时直接使用该设备。省略时，可选择已发现的设备或输入 UDID，选择结果保存在 `config/maa_pi_config.json`。连接方式、截图方式及 `ios.config` 由项目指定。配对凭据与 DDI 由 xdb 管理。
 
 ```json
 {
@@ -175,7 +161,7 @@ UDID、连接方式、取图方式和可选的 `config.server_port` 保存在 `c
 }
 ```
 
-`ios` 中的字段是项目默认值。`connection` 默认为 `Auto`；`config.wifi_address` 留空时优先 USB，再尝试已配对的 Wi-Fi，填 `"auto"` 时只尝试 Wi-Fi 自动发现，填设备 IP 时只尝试指定 Wi-Fi 地址。`WiFi` 模式下地址留空或填 `"auto"` 均使用 Wi-Fi 自动发现；`USB` 模式忽略 Wi-Fi 地址。CLI 地址提示中按回车保留当前值，输入 `-` 清空地址。
+`connection` 默认为 `Auto`，未配置 `config.wifi_address` 时优先 USB。`WiFi` 模式下地址留空或填 `"auto"` 均使用 Wi-Fi 自动发现，`USB` 模式忽略 Wi-Fi 地址。省略 `screencap` 时默认允许两种截图方式。
 完整字段说明见 [MaaFramework iOS 控制方式](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/zh_cn/2.4-%E6%8E%A7%E5%88%B6%E6%96%B9%E5%BC%8F%E8%AF%B4%E6%98%8E.md#ios)。
 
 ## CLI 局限性

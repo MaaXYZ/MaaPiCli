@@ -1,6 +1,0 @@
-foreach(args IN ITEMS "--wechat-ocr" "-d;--wechat-ocr" "--wechat-ocr;-d")
-    execute_process(COMMAND "${CLI}" ${args} RESULT_VARIABLE result ERROR_VARIABLE error TIMEOUT 5)
-    if(NOT result STREQUAL "1" OR NOT error MATCHES "--wechat-ocr is only supported on Windows x64 and Linux x64")
-        message(FATAL_ERROR "Expected the unsupported platform error for [${args}], got [${result}] [${error}]")
-    endif()
-endforeach()

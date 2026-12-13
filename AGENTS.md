@@ -1,5 +1,13 @@
 # MaaPiCli AI 协作指南
 
+## 首要原则：MaaPiCli 只看 PI 协议
+
+**ProjectInterface（PI）是 MaaPiCli 接入项目能力的唯一依据。** MaaFramework、MaaToolkit 或语言绑定发布新接口、Pipeline 增加新动作，都不能作为 CLI 接入的依据。
+
+- 适配前先核对 [PI 协议文档](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/zh_cn/3.3-ProjectInterfaceV2协议.md) 和 [interface.json Schema](https://github.com/MaaXYZ/MaaFramework/blob/main/tools/interface.schema.json)，确认字段、取值、默认行为和用户可选范围。协议缺失或两者不一致时，先说明缺口，暂停该能力的接入。
+- **先改 PI，再改 MaaPiCli。** 即使需求明确、新接口符合一贯的接入模式，也必须先提醒用户向 MaaFramework 提交 PI 协议 PR，说明具体场景并同步文档与 Schema。等上游合并、协议明确后再适配。
+- **项目声明什么，MaaPiCli 就展示和执行什么。** 交互菜单、命令行参数、保存的配置和 `-d` 直接运行都必须遵守项目声明及 PI 默认值。用户可以在项目正则匹配的窗口中选择，也可以在 PI 允许时选择具体设备。不得为 `Adb` 附加 HarmonyOS、为 `Win32` 附加子桌面，或把 Pipeline 的 `BindTarget` 变成可选的连接方式。
+
 ## 贡献
 
 ### AI PR 提交规范

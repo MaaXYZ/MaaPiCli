@@ -28,10 +28,9 @@ inline constexpr const Method* find(std::string_view name)
     return nullptr;
 }
 
-inline constexpr const Method& resolve(std::string_view project, std::string_view local)
+inline constexpr const Method& resolve(std::string_view project)
 {
-    // A saved local preference must not override an explicit project declaration.
-    const auto* method = find(project.empty() ? local : project);
+    const auto* method = find(project);
     return method ? *method : kMethods[0];
 }
 }
