@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="466" column="14" bodyfile="include/ProjectInterface/Types.h" bodystart="466" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="485" column="14" bodyfile="include/ProjectInterface/Types.h" bodystart="485" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a326dc16b6e538935e146475e968a7d2b" prot="public" static="no" mutable="no">
         <type>std::wstring</type>
@@ -31,7 +31,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="467" column="22" bodyfile="include/ProjectInterface/Types.h" bodystart="467" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="486" column="22" bodyfile="include/ProjectInterface/Types.h" bodystart="486" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a252e467a3828086125ca59939996122c" prot="public" static="no" mutable="no">
         <type>std::wstring</type>
@@ -45,22 +45,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="468" column="22" bodyfile="include/ProjectInterface/Types.h" bodystart="468" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a06784125c6a87e7282fd5e88005f21cc" prot="public" static="no" mutable="no">
-        <type>bool</type>
-        <definition>bool MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config::bind_later</definition>
-        <argsstring></argsstring>
-        <name>bind_later</name>
-        <qualifiedname>MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config::bind_later</qualifiedname>
-        <initializer>= false</initializer>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="470" column="14" bodyfile="include/ProjectInterface/Types.h" bodystart="470" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="487" column="22" bodyfile="include/ProjectInterface/Types.h" bodystart="487" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -79,7 +64,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="472" column="14"/>
+        <location file="include/ProjectInterface/Types.h" line="489" column="14"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -104,9 +89,8 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="464" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="465" bodyend="475"/>
+    <location file="include/ProjectInterface/Types.h" line="483" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="484" bodyend="490"/>
     <listofallmembers>
-      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a06784125c6a87e7282fd5e88005f21cc" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config</scope><name>bind_later</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a326dc16b6e538935e146475e968a7d2b" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config</scope><name>class_name</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1af365d129cbf383a54de38ff43fd58c9f" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config</scope><name>hwnd</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1ae96e3073c6cba15a4a41e7b415e5b54e" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config</scope><name>operator==</name></member>

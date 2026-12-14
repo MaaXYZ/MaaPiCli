@@ -2,13 +2,14 @@
 <doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.12.0" xml:lang="en-US">
   <compounddef id="Runner_8h" kind="file" language="C++">
     <compoundname>Runner.h</compoundname>
+    <includes local="no">atomic</includes>
     <includes refid="Types_8h" local="yes">Types.h</includes>
     <includes refid="Conf_8h" local="yes">ProjectInterface/Conf.h</includes>
     <incdepgraph>
-      <node id="12">
+      <node id="14">
         <label>ProjectInterface/Conf.h</label>
         <link refid="Conf_8h"/>
-        <childnode refid="13" relation="include">
+        <childnode refid="15" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -16,14 +17,14 @@
         <link refid="Runner_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="12" relation="include">
-        </childnode>
-      </node>
-      <node id="2">
-        <label>Types.h</label>
-        <link refid="Types_8h"/>
         <childnode refid="3" relation="include">
         </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>Types.h</label>
+        <link refid="Types_8h"/>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
@@ -42,38 +43,49 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-      </node>
-      <node id="11">
-        <label>MaaFramework/MaaDef.h</label>
+        <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
       </node>
       <node id="13">
+        <label>MaaFramework/MaaDef.h</label>
+      </node>
+      <node id="15">
         <label>MaaUtils/Conf.h</label>
       </node>
-      <node id="3">
+      <node id="4">
         <label>array</label>
       </node>
-      <node id="4">
-        <label>filesystem</label>
-      </node>
-      <node id="10">
-        <label>meojson/json.hpp</label>
+      <node id="2">
+        <label>atomic</label>
       </node>
       <node id="5">
-        <label>optional</label>
+        <label>filesystem</label>
+      </node>
+      <node id="12">
+        <label>meojson/json.hpp</label>
       </node>
       <node id="6">
-        <label>string</label>
+        <label>optional</label>
       </node>
       <node id="7">
-        <label>unordered_map</label>
+        <label>string</label>
       </node>
       <node id="8">
-        <label>variant</label>
+        <label>string_view</label>
       </node>
       <node id="9">
+        <label>unordered_map</label>
+      </node>
+      <node id="10">
+        <label>variant</label>
+      </node>
+      <node id="11">
         <label>vector</label>
       </node>
     </incdepgraph>
+    <innerclass refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" prot="public">MaaPiCli::ProjectInterfaceNS::RunCancellation</innerclass>
     <innerclass refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" prot="public">MaaPiCli::ProjectInterfaceNS::Runner</innerclass>
     <innernamespace refid="namespaceMaaPiCli">MaaPiCli</innernamespace>
     <innernamespace refid="namespaceMaaPiCli_1_1ProjectInterfaceNS">MaaPiCli::ProjectInterfaceNS</innernamespace>
@@ -84,20 +96,49 @@
     <programlisting>
 <codeline lineno="1"><highlight class="preprocessor">#pragma<sp/>once</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="2"><highlight class="normal"></highlight></codeline>
-<codeline lineno="3"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="Types_8h" kindref="compound">Types.h</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="3"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;atomic&gt;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="4"><highlight class="normal"></highlight></codeline>
-<codeline lineno="5"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="Conf_8h" kindref="compound">ProjectInterface/Conf.h</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="5"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="Types_8h" kindref="compound">Types.h</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="6"><highlight class="normal"></highlight></codeline>
-<codeline lineno="7"><highlight class="normal"><ref refid="Conf_8h_1a1ad05088b35493ae047bc81861829b9d" kindref="member">MAA_PROJECT_INTERFACE_NS_BEGIN</ref></highlight></codeline>
+<codeline lineno="7"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="Conf_8h" kindref="compound">ProjectInterface/Conf.h</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="8"><highlight class="normal"></highlight></codeline>
-<codeline lineno="9" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" kindref="compound">Runner</ref></highlight></codeline>
-<codeline lineno="10"><highlight class="normal">{</highlight></codeline>
-<codeline lineno="11"><highlight class="normal"></highlight><highlight class="keyword">public</highlight><highlight class="normal">:</highlight></codeline>
-<codeline lineno="12" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1ae963e0666560c18c05fea7fbe6424c85" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1ae963e0666560c18c05fea7fbe6424c85" kindref="member">run_pretasks</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;RuntimeParam::Pretask&gt;&amp;<sp/>pretasks);</highlight></codeline>
-<codeline lineno="13" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" kindref="member">run</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam" kindref="compound">RuntimeParam</ref>&amp;<sp/>param);</highlight></codeline>
-<codeline lineno="14"><highlight class="normal">};</highlight></codeline>
-<codeline lineno="15"><highlight class="normal"></highlight></codeline>
-<codeline lineno="16"><highlight class="normal"><ref refid="Conf_8h_1ad36fabf2cb6e023566cc44c41e8f8a3c" kindref="member">MAA_PROJECT_INTERFACE_NS_END</ref></highlight></codeline>
+<codeline lineno="9"><highlight class="normal"><ref refid="Conf_8h_1a1ad05088b35493ae047bc81861829b9d" kindref="member">MAA_PROJECT_INTERFACE_NS_BEGIN</ref></highlight></codeline>
+<codeline lineno="10"><highlight class="normal"></highlight></codeline>
+<codeline lineno="11" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" kindref="compound">RunCancellation</ref></highlight></codeline>
+<codeline lineno="12"><highlight class="normal">{</highlight></codeline>
+<codeline lineno="13"><highlight class="normal"></highlight><highlight class="keyword">public</highlight><highlight class="normal">:</highlight></codeline>
+<codeline lineno="14"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Called<sp/>by<sp/>the<sp/>signal<sp/>handler.<sp/>A<sp/>request<sp/>only<sp/>applies<sp/>to<sp/>an<sp/>active<sp/>run.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="15" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a8557f1d9c314b463be3f8a2be43ce357" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a8557f1d9c314b463be3f8a2be43ce357" kindref="member">request</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>exit_code)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="16"><highlight class="normal"><sp/><sp/><sp/><sp/>{</highlight></codeline>
+<codeline lineno="17"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/>(exit_code<sp/>&lt;=<sp/>0)<sp/>{</highlight></codeline>
+<codeline lineno="18"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="19"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline lineno="20"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>expected<sp/>=<sp/>active;</highlight></codeline>
+<codeline lineno="21"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>state_.compare_exchange_strong(expected,<sp/>exit_code)<sp/>||<sp/>expected<sp/>&gt;<sp/>0;</highlight></codeline>
+<codeline lineno="22"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline lineno="23"><highlight class="normal"></highlight></codeline>
+<codeline lineno="24" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1aca6263b4088cf41024ca26e838443cdf" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1aca6263b4088cf41024ca26e838443cdf" kindref="member">exit_code</ref>()<sp/>const<sp/>noexcept</highlight></codeline>
+<codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/>{</highlight></codeline>
+<codeline lineno="26"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>state<sp/>=<sp/>state_.load();</highlight></codeline>
+<codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>state<sp/>&gt;<sp/>0<sp/>?<sp/>state<sp/>:<sp/>0;</highlight></codeline>
+<codeline lineno="28"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline lineno="29"><highlight class="normal"></highlight></codeline>
+<codeline lineno="30"><highlight class="normal"></highlight><highlight class="keyword">private</highlight><highlight class="normal">:</highlight></codeline>
+<codeline lineno="31" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1ae28c30aec19c2e6d592c0637f9b11696" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">friend</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" kindref="compound">Runner</ref>;</highlight></codeline>
+<codeline lineno="32"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>active<sp/>=<sp/>-1;</highlight></codeline>
+<codeline lineno="33"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static_assert</highlight><highlight class="normal">(std::atomic&lt;int&gt;::is_always_lock_free);</highlight></codeline>
+<codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/>std::atomic&lt;int&gt;<sp/>state_<sp/>{<sp/>0<sp/>};</highlight></codeline>
+<codeline lineno="35"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="36"><highlight class="normal"></highlight></codeline>
+<codeline lineno="37" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" kindref="compound">Runner</ref></highlight></codeline>
+<codeline lineno="38"><highlight class="normal">{</highlight></codeline>
+<codeline lineno="39"><highlight class="normal"></highlight><highlight class="keyword">public</highlight><highlight class="normal">:</highlight></codeline>
+<codeline lineno="40" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1ae963e0666560c18c05fea7fbe6424c85" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1ae963e0666560c18c05fea7fbe6424c85" kindref="member">run_pretasks</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;RuntimeParam::Pretask&gt;&amp;<sp/>pretasks);</highlight></codeline>
+<codeline lineno="41" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" kindref="member">run</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam" kindref="compound">RuntimeParam</ref>&amp;<sp/>param);</highlight></codeline>
+<codeline lineno="42" refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a12c52aa5e7f354c26eb7ff2cd59898a9" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a12c52aa5e7f354c26eb7ff2cd59898a9" kindref="member">run</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam" kindref="compound">RuntimeParam</ref>&amp;<sp/>param,<sp/><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" kindref="compound">RunCancellation</ref>*<sp/>cancellation);</highlight></codeline>
+<codeline lineno="43"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="44"><highlight class="normal"></highlight></codeline>
+<codeline lineno="45"><highlight class="normal"><ref refid="Conf_8h_1ad36fabf2cb6e023566cc44c41e8f8a3c" kindref="member">MAA_PROJECT_INTERFACE_NS_END</ref></highlight></codeline>
     </programlisting>
     <location file="include/ProjectInterface/Runner.h"/>
   </compounddef>

@@ -1,0 +1,106 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.12.0" xml:lang="en-US">
+  <compounddef id="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" kind="class" language="C++" prot="public">
+    <compoundname>MaaPiCli::ProjectInterfaceNS::RunCancellation</compoundname>
+    <includes refid="Runner_8h" local="no">Runner.h</includes>
+    <sectiondef kind="friend">
+      <memberdef kind="friend" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1ae28c30aec19c2e6d592c0637f9b11696" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>class</type>
+        <definition>friend class Runner</definition>
+        <argsstring></argsstring>
+        <name>Runner</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RunCancellation::Runner</qualifiedname>
+        <param>
+          <type><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" kindref="compound">Runner</ref></type>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Runner.h" line="31" column="18" bodyfile="include/ProjectInterface/Runner.h" bodystart="31" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="private-static-attrib">
+      <memberdef kind="variable" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a5d981a3f68984479cb43233fd33b519c" prot="private" static="yes" constexpr="yes" mutable="no">
+        <type>int</type>
+        <definition>int MaaPiCli::ProjectInterfaceNS::RunCancellation::active</definition>
+        <argsstring></argsstring>
+        <name>active</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RunCancellation::active</qualifiedname>
+        <initializer>= -1</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Runner.h" line="32" column="26" bodyfile="include/ProjectInterface/Runner.h" bodystart="32" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="private-attrib">
+      <memberdef kind="variable" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1af95e2d6c2c34e75ee1bd0e141b724cbb" prot="private" static="no" mutable="no">
+        <type>std::atomic&lt; int &gt;</type>
+        <definition>std::atomic&lt;int&gt; MaaPiCli::ProjectInterfaceNS::RunCancellation::state_</definition>
+        <argsstring></argsstring>
+        <name>state_</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RunCancellation::state_</qualifiedname>
+        <initializer>{ 0 }</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Runner.h" line="34" column="17" bodyfile="include/ProjectInterface/Runner.h" bodystart="34" bodyend="34"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a8557f1d9c314b463be3f8a2be43ce357" prot="public" static="no" const="no" explicit="no" inline="yes" noexcept="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool MaaPiCli::ProjectInterfaceNS::RunCancellation::request</definition>
+        <argsstring>(int exit_code) noexcept</argsstring>
+        <name>request</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RunCancellation::request</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>exit_code</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Runner.h" line="15" column="10" bodyfile="include/ProjectInterface/Runner.h" bodystart="15" bodyend="22"/>
+      </memberdef>
+      <memberdef kind="function" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1aca6263b4088cf41024ca26e838443cdf" prot="public" static="no" const="yes" explicit="no" inline="yes" noexcept="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int MaaPiCli::ProjectInterfaceNS::RunCancellation::exit_code</definition>
+        <argsstring>() const noexcept</argsstring>
+        <name>exit_code</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RunCancellation::exit_code</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Runner.h" line="24" column="9" bodyfile="include/ProjectInterface/Runner.h" bodystart="24" bodyend="28"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="include/ProjectInterface/Runner.h" line="11" column="1" bodyfile="include/ProjectInterface/Runner.h" bodystart="12" bodyend="35"/>
+    <listofallmembers>
+      <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a5d981a3f68984479cb43233fd33b519c" prot="private" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RunCancellation</scope><name>active</name></member>
+      <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1aca6263b4088cf41024ca26e838443cdf" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RunCancellation</scope><name>exit_code</name></member>
+      <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a8557f1d9c314b463be3f8a2be43ce357" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RunCancellation</scope><name>request</name></member>
+      <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1ae28c30aec19c2e6d592c0637f9b11696" prot="private" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RunCancellation</scope><name>Runner</name></member>
+      <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1af95e2d6c2c34e75ee1bd0e141b724cbb" prot="private" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RunCancellation</scope><name>state_</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

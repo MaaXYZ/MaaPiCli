@@ -20,7 +20,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Runner.h" line="12" column="17"/>
+        <location file="include/ProjectInterface/Runner.h" line="40" column="17"/>
       </memberdef>
       <memberdef kind="function" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -38,16 +38,39 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Runner.h" line="13" column="17"/>
+        <location file="include/ProjectInterface/Runner.h" line="41" column="17"/>
+      </memberdef>
+      <memberdef kind="function" id="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a12c52aa5e7f354c26eb7ff2cd59898a9" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>static bool MaaPiCli::ProjectInterfaceNS::Runner::run</definition>
+        <argsstring>(const RuntimeParam &amp;param, RunCancellation *cancellation)</argsstring>
+        <name>run</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::Runner::run</qualifiedname>
+        <param>
+          <type>const <ref refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam" kindref="compound">RuntimeParam</ref> &amp;</type>
+          <declname>param</declname>
+        </param>
+        <param>
+          <type><ref refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" kindref="compound">RunCancellation</ref> *</type>
+          <declname>cancellation</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Runner.h" line="42" column="17"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="include/ProjectInterface/Runner.h" line="9" column="1" bodyfile="include/ProjectInterface/Runner.h" bodystart="10" bodyend="14"/>
+    <location file="include/ProjectInterface/Runner.h" line="37" column="1" bodyfile="include/ProjectInterface/Runner.h" bodystart="38" bodyend="43"/>
     <listofallmembers>
       <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Runner</scope><name>run</name></member>
+      <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a12c52aa5e7f354c26eb7ff2cd59898a9" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Runner</scope><name>run</name></member>
       <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1ae963e0666560c18c05fea7fbe6424c85" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::Runner</scope><name>run_pretasks</name></member>
     </listofallmembers>
   </compounddef>

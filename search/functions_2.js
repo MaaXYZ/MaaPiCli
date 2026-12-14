@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['generate_5fruntime_0',['generate_runtime',['../classMaaPiCli_1_1ProjectInterfaceNS_1_1Configurator.html#a71dfb803e572026fd99edc6695744982',1,'MaaPiCli::ProjectInterfaceNS::Configurator']]]
+  ['flatten_5fpretask_0',['flatten_pretask',['../classMaaPiCli_1_1ProjectInterfaceNS_1_1Parser.html#a029ba3a9089ef28ec80bc37c2d96abf7',1,'MaaPiCli::ProjectInterfaceNS::Parser']]]
 ];

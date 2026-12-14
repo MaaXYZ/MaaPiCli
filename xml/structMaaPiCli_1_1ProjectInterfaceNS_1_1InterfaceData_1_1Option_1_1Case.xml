@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="205" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="205" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="224" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="224" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1ad269e313f177d9482f54668ed2a676af" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -30,7 +30,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="206" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="206" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="225" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="225" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1a1530a52e405e5da675fbb94da908b724" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="207" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="207" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="226" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="226" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1aa6643ad6fa51f46c5ce83bff08f3221a" prot="public" static="no" mutable="no">
         <type>json::object</type>
@@ -58,7 +58,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="208" column="26" bodyfile="include/ProjectInterface/Types.h" bodystart="208" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="227" column="26" bodyfile="include/ProjectInterface/Types.h" bodystart="227" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1a850f09bcb2fb3d0cc4d8bf6e28b5a3ff" prot="public" static="no" mutable="no">
         <type>std::vector&lt; std::string &gt;</type>
@@ -72,7 +72,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="209" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="209" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="228" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="228" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -107,7 +107,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="203" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="204" bodyend="212"/>
+    <location file="include/ProjectInterface/Types.h" line="222" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="223" bodyend="231"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1a1530a52e405e5da675fbb94da908b724" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Option::Case</scope><name>description</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1ad269e313f177d9482f54668ed2a676af" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Option::Case</scope><name>label</name></member>

@@ -102,6 +102,7 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a1d34b51b847a2c13258dad6089c3541a" kind="variable"><name>label</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1abbc2a95410c9203d8588cd065469bed5" kind="variable"><name>description</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a3076b4e53237bdcd1dbee89a34aa2c69" kind="variable"><name>type</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a4364c36cbc51b9635614bb5dbc834725" kind="variable"><name>platforms</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1add2f092049154ae042a884473eb2c709" kind="variable"><name>permission_required</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a15ee8c9b6b3790cb36ee9bd81d8d3a4d" kind="variable"><name>display_short_side</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a9cb39da39c8828817b59538f1d5d312b" kind="variable"><name>display_long_side</name></member>
@@ -135,8 +136,6 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1GamepadConfig_1a3dd4427b8a211c7acede6cd4a1bc90cb" kind="variable"><name>hwnd</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1GamepadConfig_1a4fe93609c6f6f90ccd52794682fb66c3" kind="variable"><name>class_name</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1GamepadConfig_1a529d0ce4feb8d4c5c7bcc60937ae2dbf" kind="variable"><name>window_name</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1GamepadConfig_1a1ea1d916321ba48068eb8e87aa4a506a" kind="variable"><name>gamepad_type</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1GamepadConfig_1a45eacf01b7d061ffe1df1e6527dd2dac" kind="variable"><name>_placeholder</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1GamepadConfig_1ad7f9fbcbc02412e6d15a1d87b216a8e6" kind="function"><name>operator==</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1GamepadConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::GamepadConfig</name>
@@ -218,9 +217,6 @@
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1IOSConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::Configuration::IOSConfig</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1IOSConfig_1af1dfd10eefc24e7702a6e52e7d0f8cd4" kind="variable"><name>udid</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1IOSConfig_1ad8940c45fd4ad02e5b6d261a7fa2afe1" kind="variable"><name>connection</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1IOSConfig_1a95a1a0c44f1278e2d931d48bae310e14" kind="variable"><name>screencap</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1IOSConfig_1ab62f8576e84a335c215e58f9a812b686" kind="variable"><name>config</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1IOSConfig_1a662770332e478c5701ad6181401e6911" kind="function"><name>operator==</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig</name>
@@ -228,6 +224,7 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a1b4ecedbe26c0916910a17b20188e118" kind="variable"><name>connection</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a75db4795423fafcf69d75bd31fd97ab9" kind="variable"><name>screencap</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a76bb13095957333252b3d0a24bdfd7ca" kind="variable"><name>config</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1ac419321e37013d9f31b2d44bcb276438" kind="function"><name>connection_method</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::RuntimeParam::IOSParam</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1IOSParam_1a89255910fc653aaaf468a710fe18a27b" kind="variable"><name>udid</name></member>
@@ -262,8 +259,6 @@
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1MacOSConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::Configuration::MacOSConfig</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1MacOSConfig_1ac3aa50c4883e527f07515f5508b90245" kind="variable"><name>window_id</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1MacOSConfig_1a27fd02688b8af4af9f80ec2c13aa2548" kind="variable"><name>title</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1MacOSConfig_1ab8ae6428e400762f5e4db9366b072186" kind="variable"><name>screencap</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1MacOSConfig_1affd5b272c2f874867f7a1a83f96ffa44" kind="variable"><name>input</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1MacOSConfig_1ae7315a051834590cdf1614fbad184803" kind="function"><name>operator==</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1MacOSConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::MacOSConfig</name>
@@ -324,6 +319,7 @@
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1PlayCoverConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::PlayCoverConfig</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1PlayCoverConfig_1a5633c40b0bbb8b15aa6720abab8cc9f8" kind="variable"><name>address</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1PlayCoverConfig_1add50ed995a6a7fe77c4bf14a57b1b010" kind="variable"><name>uuid</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1PlayCoverConfig_1afad863152e70a770e433c475d1eac1d2" kind="function"><name>resolved_uuid</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1PlayCoverParam" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::RuntimeParam::PlayCoverParam</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1PlayCoverParam_1ad2951a928a92b3cce033a59025edb95a" kind="variable"><name>address</name></member>
@@ -379,9 +375,17 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Resource_1a5c8c8bfd5fbe486c3c21ecea1c5e67c1" kind="variable"><name>controller</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Resource_1aadfef57dd45945651a4bbe4c108eea78" kind="variable"><name>option</name></member>
   </compound>
+  <compound refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation" kind="class"><name>MaaPiCli::ProjectInterfaceNS::RunCancellation</name>
+    <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1ae28c30aec19c2e6d592c0637f9b11696" kind="friend"><name>Runner</name></member>
+    <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a5d981a3f68984479cb43233fd33b519c" kind="variable"><name>active</name></member>
+    <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1af95e2d6c2c34e75ee1bd0e141b724cbb" kind="variable"><name>state_</name></member>
+    <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1a8557f1d9c314b463be3f8a2be43ce357" kind="function"><name>request</name></member>
+    <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation_1aca6263b4088cf41024ca26e838443cdf" kind="function"><name>exit_code</name></member>
+  </compound>
   <compound refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner" kind="class"><name>MaaPiCli::ProjectInterfaceNS::Runner</name>
     <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1ae963e0666560c18c05fea7fbe6424c85" kind="function"><name>run_pretasks</name></member>
     <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a25d2d68fc9eee99160f54a8b3885b40c" kind="function"><name>run</name></member>
+    <member refid="classMaaPiCli_1_1ProjectInterfaceNS_1_1Runner_1a12c52aa5e7f354c26eb7ff2cd59898a9" kind="function"><name>run</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::RuntimeParam</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a29735d709ab281fb19f96122498c6bc0" kind="variable"><name>controller_param</name></member>
@@ -427,7 +431,6 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1af365d129cbf383a54de38ff43fd58c9f" kind="variable"><name>hwnd</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a326dc16b6e538935e146475e968a7d2b" kind="variable"><name>class_name</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a252e467a3828086125ca59939996122c" kind="variable"><name>window_name</name></member>
-    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a06784125c6a87e7282fd5e88005f21cc" kind="variable"><name>bind_later</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1ae96e3073c6cba15a4a41e7b415e5b54e" kind="function"><name>operator==</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config</name>

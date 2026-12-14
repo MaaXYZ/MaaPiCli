@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="34" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="34" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="35" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="35" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a1b4ecedbe26c0916910a17b20188e118" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -30,7 +30,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="35" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="35" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="36" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="36" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a75db4795423fafcf69d75bd31fd97ab9" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="36" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="36" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="37" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="37" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a76bb13095957333252b3d0a24bdfd7ca" prot="public" static="no" mutable="no">
         <type>json::object</type>
@@ -58,7 +58,23 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="37" column="26" bodyfile="include/ProjectInterface/Types.h" bodystart="37" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="38" column="26" bodyfile="include/ProjectInterface/Types.h" bodystart="38" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1ac419321e37013d9f31b2d44bcb276438" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>std::optional&lt; MaaIOSConnectionMethod &gt;</type>
+        <definition>std::optional&lt; MaaIOSConnectionMethod &gt; MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig::connection_method</definition>
+        <argsstring>() const</argsstring>
+        <name>connection_method</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig::connection_method</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="40" column="27" bodyfile="include/ProjectInterface/Types.h" bodystart="40" bodyend="52"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -84,10 +100,11 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="32" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="33" bodyend="40"/>
+    <location file="include/ProjectInterface/Types.h" line="33" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="34" bodyend="55"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a76bb13095957333252b3d0a24bdfd7ca" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig</scope><name>config</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a1b4ecedbe26c0916910a17b20188e118" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig</scope><name>connection</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1ac419321e37013d9f31b2d44bcb276438" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig</scope><name>connection_method</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1a75db4795423fafcf69d75bd31fd97ab9" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig</scope><name>screencap</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1IOSConfig_1ac213fde3cb8ec4731b546e70019c4a68" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::IOSConfig</scope><name>udid</name></member>
     </listofallmembers>

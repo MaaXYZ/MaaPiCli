@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['flatten_5fpretask_0',['flatten_pretask',['../classMaaPiCli_1_1ProjectInterfaceNS_1_1Parser.html#a029ba3a9089ef28ec80bc37c2d96abf7',1,'MaaPiCli::ProjectInterfaceNS::Parser']]]
+  ['exit_5fcode_0',['exit_code',['../classMaaPiCli_1_1ProjectInterfaceNS_1_1RunCancellation.html#aca6263b4088cf41024ca26e838443cdf',1,'MaaPiCli::ProjectInterfaceNS::RunCancellation']]]
 ];
