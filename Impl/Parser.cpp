@@ -1,5 +1,6 @@
 #include "ProjectInterface/Parser.h"
 
+#include <boost/regex.hpp>
 #include <cstdint>
 #include <functional>
 #include <ranges>
@@ -57,6 +58,16 @@ std::optional<InterfaceData> deserialize_interface(const json::value& json)
         return std::nullopt;
     }
 
+    for (const auto& controller : json.at("controller").as_array()) {
+        if (!controller.contains("win32")) {
+            continue;
+        }
+        const auto& win32 = controller.at("win32");
+        if (win32.get("deferred_binding", false) && (win32.contains("class_regex") || win32.contains("window_regex"))) {
+            LogError << "win32.deferred_binding cannot be combined with initial window filters";
+            return std::nullopt;
+        }
+    }
     return json.as<InterfaceData>();
 }
 
@@ -251,11 +262,46 @@ bool validate_display_options(const InterfaceData::Controller& controller)
     return false;
 }
 
+bool validate_browser_options(const json::object& browser)
+{
+    const auto mode = browser.get("connection", "");
+    const auto input = browser.get("input", "");
+    if ((browser.contains("input") && input != "Mouse" && input != "Touch")
+        || (browser.contains("connection") && mode != "Launch" && mode != "Attach" && mode != "Endpoint")) {
+        return false;
+    }
+    for (const auto& [key, value] : browser) {
+        if (key == "connection" || key == "input") {
+            continue;
+        }
+        if (mode == "Launch") {
+            if (key == "width" || key == "height") {
+                if (!value.is_number() || value.as_double() < 1 || value.as_double() > 16384 || value.as_double() != value.as_integer()) {
+                    return false;
+                }
+            }
+            else if (!((key == "headless" && value.is_boolean()) || (key == "url" && value.is_string()))) {
+                return false;
+            }
+        }
+        else if (!value.is_string() || (key != "url_regex" && key != "title_regex" && !(mode == "Endpoint" && key == "endpoint"))) {
+            return false;
+        }
+    }
+    if (mode == "Launch") {
+        const auto url = browser.get("url", "");
+        static const boost::regex launch_url(R"(^https?://[^/\s]+)");
+        return boost::regex_search(url, launch_url) && browser.contains("width") == browser.contains("height");
+    }
+    static const boost::regex endpoint(R"(^(http://[^/@?#\s]+(/(json/version)?)?|ws://[^/@?#\s]+/devtools/browser(/[^#\s]+)?)$)");
+    return !browser.contains("endpoint") || boost::regex_match(browser.get("endpoint", ""), endpoint);
+}
+
 bool validate_linux_options(const InterfaceData::Controller& controller)
 {
     if (!controller.lnx.screencap.empty() && controller.lnx.screencap != "Wlr" && controller.lnx.screencap != "ExtImage"
-        && controller.lnx.screencap != "PipeWire") {
-        LogError << "Invalid Linux screencap method, expected Wlr, ExtImage, or PipeWire" << VAR(controller.lnx.screencap);
+        && controller.lnx.screencap != "PipeWire" && controller.lnx.screencap != "Weston") {
+        LogError << "Invalid Linux screencap method, expected Wlr, ExtImage, PipeWire, or Weston" << VAR(controller.lnx.screencap);
         return false;
     }
 
@@ -266,7 +312,7 @@ bool validate_linux_options(const InterfaceData::Controller& controller)
     }
 
     if ((controller.lnx.screencap == "Wlr" || controller.lnx.screencap == "ExtImage" || controller.lnx.input == "Wlr")
-        && controller.lnx.wlr_socket_path.empty()) {
+        && controller.lnx.screencap != "Weston" && controller.lnx.wlr_socket_path.empty()) {
         LogError << "Linux Wlr or ExtImage requires linux.wlr_socket_path" << VAR(controller.name);
         return false;
     }
@@ -443,12 +489,19 @@ bool validate_interface(InterfaceData& data)
         if (!validate_display_options(ctrl)) {
             return false;
         }
+        if (ctrl.type == InterfaceData::Controller::Type::Browser && !validate_browser_options(ctrl.browser)) {
+            LogError << "Invalid Browser options" << VAR(ctrl.name);
+            return false;
+        }
         if (ctrl.type == InterfaceData::Controller::Type::Linux && !validate_linux_options(ctrl)) {
             return false;
         }
     }
 
     std::erase_if(data.controller, [](const auto& ctrl) {
+        if (ctrl.type == InterfaceData::Controller::Type::Win32ChildSession && host_platform() != "windows") {
+            return true;
+        }
         return ctrl.platforms && std::ranges::find(*ctrl.platforms, host_platform()) == ctrl.platforms->end();
     });
     std::unordered_set<std::string_view> controller_names;

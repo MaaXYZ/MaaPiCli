@@ -67,7 +67,7 @@ cmake --build build --config RelWithDebInfo -j 16
 
 包含尚未支持字段的配置通常仍可被解析并加载其既有功能；具体支持情况见上表。
 
-`hotkey` 使用文本输入（如 `Ctrl+Alt+F1`），不直接捕获物理按键事件。配置与预设保存人类可读的组合键字符串，前置任务也接收字符串；生成任务的 `pipeline_override` 时，按当前控制器转换为整数键码：Win32/Gamepad/Custom 使用 Win32 VK，Linux 默认使用 evdev（启用 `use_win32_vk_code` 时使用 VK），Adb/IOS 使用 Android 键码，MacOS/PlayCover 使用 macOS 虚拟键码。支持 `{名称}`、`{名称}.primary`、`{名称}.modifier1`、`{名称}.modifier2`；组合最多包含两个修饰键。非法预设和无法解析的自动默认值会被拒绝；运行时无法解析组合或缺少覆盖模板引用的修饰键时，阻止生成任务。仅支持客户端键码表收录的按键，不支持任意键名。
+`hotkey` 使用文本输入（如 `Ctrl+Alt+F1`），不直接捕获物理按键事件。配置与预设保存人类可读的组合键字符串，前置任务也接收字符串；生成任务的 `pipeline_override` 时，按当前控制器转换为整数键码：Win32/Win32ChildSession/Browser/Gamepad/Custom 使用 Win32 VK，Linux 默认使用 evdev（启用 `use_win32_vk_code` 时使用 VK），Adb/IOS 使用 Android 键码，HarmonyOS 只支持单个 Android 按键，MacOS/PlayCover 使用 macOS 虚拟键码。支持 `{名称}`、`{名称}.primary`、`{名称}.modifier1`、`{名称}.modifier2`；组合最多包含两个修饰键。非法预设和无法解析的自动默认值会被拒绝；运行时无法解析组合或缺少覆盖模板引用的修饰键时，阻止生成任务。仅支持客户端键码表收录的按键，不支持任意键名。
 
 focus 支持字符串模板及对象模板的 `content` / `display`，并从通知详情替换占位符。消息中的换行和制表符会保留，终端控制序列会被移除。`log` 写入带 `[focus:log]` 标签的运行日志；其他渠道写入带 `[focus:渠道]` 标签的控制台消息。`modal` 同样降级为输出，不能阻塞流水线；`trace` 不产生遥测上报。
 
@@ -89,7 +89,13 @@ MaaPiCli 按 `interface.json` 的控制器声明和 PI 默认值运行。交互�
 
 `Adb` 支持自动发现设备或手动输入 ADB 路径和地址，截图和输入方式由框架自动识别。原先使用 HDC 的配置需要重新选择 ADB 设备。
 
+`HarmonyOS` 通过 MaaToolkit 枚举 HDC 设备，选择后将 `hdc_path` 和 `hdc_serial` 保存在本机配置的 `harmonyos` 字段。截图和输入使用框架默认值。
+
+`Browser` 默认为 Attach 和 Mouse。Attach 与 Endpoint 按项目的 URL、标题正则筛选页面，重连前再次匹配。项目没有指定 Endpoint 地址时由用户输入。Launch 使用项目声明的 URL、窗口大小和无头模式，用户可在本机指定浏览器程序和用户数据目录。
+
 ## 取消运行
+
+节点取消时只显示匹配的 `Node.*.Cancelled` 提示，未配置时跳过。
 
 前置脚本运行完毕后，按 Ctrl+C 可取消本次启动或正在执行及排队的任务。启动期间，CLI 会等当前控制器、资源或 Agent 的调用返回，然后停止启动并清理已取得的资源。任务执行期间会先请求停止任务，再关闭控制器。Ctrl+C 的退出码为 `130`。POSIX 上也可发送 SIGTERM，退出码为 `143`。
 
@@ -102,19 +108,22 @@ MaaPiCli 支持解析 ProjectInterface 的 `controller.linux` 配置，创建 `M
 | 能力 | 配置值 | 说明 |
 |------|--------|------|
 | 截图 | `Wlr` | 需要 Wayland socket 与合成器的 `wlr-screencopy-unstable-v1` 支持 |
+| 截图 | `Weston` | 本机选择 Weston 合成器，保存到 `linux.weston_socket_path`。Wlr 输入共用这个 socket |
 | 截图 | `ExtImage` | 使用 Wayland 合成器的 `ext-image-copy-capture-v1` 协议 |
 | 截图 | `PipeWire` | `pipewire_source: Gamescope` 自动发现 gamescope 节点；`Portal` 通过 xdg-desktop-portal 打开 ScreenCast 流 |
 | 输入 | `Wlr` | 需要 wlroots 虚拟键盘和虚拟指针协议 |
 | 输入 | `UInput` | 需要访问 `/dev/uinput`，会提示输入绝对坐标范围的宽度和高度 |
 | 输入 | `Libei` | 需要 EIS socket，会提示输入其路径；文本输入需要系统 libei 支持文本输入 |
 
-项目指定 `Wlr` 或 `ExtImage` 截图，或指定 `Wlr` 输入时，须在 `controller.linux.wlr_socket_path` 提供 Wayland socket 路径。
+项目指定 `Wlr` 或 `ExtImage` 截图，或指定 `Wlr` 输入且截图方式不是 `Weston` 时，须在 `controller.linux.wlr_socket_path` 提供 Wayland socket 路径。
 
 `controller.linux.use_win32_vk_code` 可把 Win32 Virtual-Key 键码转换为 Linux evdev 键码。Linux 运行环境仍需按 MaaFramework 文档准备 Wayland、PipeWire、Portal、libei 或 uinput 相关权限和服务。
 
 ## Win32 和 Gamepad 控制器
 
-`Win32` 连接前必须找到符合项目 `class_regex` 和 `window_regex` 的窗口。匹配多个窗口时，由用户选择其中一个。连接后，项目仍可通过 Pipeline 的 `BindTarget` 切换目标。
+`Win32` 默认在连接前必须找到符合项目 `class_regex` 和 `window_regex` 的窗口。匹配多个窗口时，由用户选择其中一个。声明 `win32.deferred_binding: true` 时跳过选窗，以空句柄连接，Pipeline 可通过 `StartApp` 和 `BindTarget` 启动并绑定窗口。该声明与两个窗口正则互斥。两种方式都可在运行中切换目标。
+
+`Win32ChildSession` 仅限 Windows。连接时按系统提示授权，随包的 Provider 控制整个子桌面，连接串仅用于本次会话。
 
 `Gamepad` 使用项目的 `gamepad_type`，省略时默认为 `Xbox360`。仅在项目声明窗口正则时选择截图窗口。
 

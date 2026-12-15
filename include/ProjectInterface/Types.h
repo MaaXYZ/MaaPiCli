@@ -61,8 +61,15 @@ struct InterfaceData
             std::string screencap;
             std::string mouse;
             std::string keyboard;
+            bool deferred_binding = false;
 
-            MEO_JSONIZATION(MEO_OPT class_regex, MEO_OPT window_regex, MEO_OPT screencap, MEO_OPT mouse, MEO_OPT keyboard);
+            MEO_JSONIZATION(
+                MEO_OPT class_regex,
+                MEO_OPT window_regex,
+                MEO_OPT screencap,
+                MEO_OPT mouse,
+                MEO_OPT keyboard,
+                MEO_OPT deferred_binding);
         };
 
         struct MacOSConfig
@@ -116,6 +123,9 @@ struct InterfaceData
             Gamepad,
             Linux,
             Custom,
+            Browser,
+            HarmonyOS,
+            Win32ChildSession,
         };
 
         std::string name;
@@ -139,6 +149,7 @@ struct InterfaceData
         // v2.3.0: 控制器级选项
         std::vector<std::string> option;
 
+        json::object browser;
         IOSConfig ios;
         Win32Config win32;
         MacOSConfig macos;
@@ -160,6 +171,7 @@ struct InterfaceData
             MEO_OPT display_raw,
             MEO_OPT attach_resource_path,
             MEO_OPT option,
+            MEO_OPT browser,
             MEO_OPT ios,
             MEO_OPT win32,
             MEO_OPT macos,
@@ -510,6 +522,18 @@ struct Configuration
         MEO_JSONIZATION(name, adb_path, address);
     };
 
+    struct HarmonyOSConfig
+    {
+        std::string hdc_path;
+        std::string hdc_serial;
+
+        bool valid() const { return !hdc_path.empty() && !hdc_serial.empty(); }
+
+        bool operator==(const HarmonyOSConfig&) const = default;
+
+        MEO_JSONIZATION(hdc_path, hdc_serial);
+    };
+
     struct IOSConfig
     {
         std::string udid;
@@ -541,13 +565,19 @@ struct Configuration
     struct LinuxConfig
     {
         std::string wlr_socket_path;
+        std::string weston_socket_path;
         int uinput_screen_width = 0;
         int uinput_screen_height = 0;
         std::string eis_socket_path;
 
         bool operator==(const LinuxConfig&) const = default;
 
-        MEO_JSONIZATION(MEO_OPT wlr_socket_path, MEO_OPT uinput_screen_width, MEO_OPT uinput_screen_height, MEO_OPT eis_socket_path);
+        MEO_JSONIZATION(
+            MEO_OPT wlr_socket_path,
+            MEO_OPT weston_socket_path,
+            MEO_OPT uinput_screen_width,
+            MEO_OPT uinput_screen_height,
+            MEO_OPT eis_socket_path);
     };
 
     struct Option
@@ -575,7 +605,9 @@ struct Configuration
     };
 
     Controller controller;
+    json::object browser;
     AdbConfig adb;
+    HarmonyOSConfig harmonyos;
     IOSConfig ios;
     Win32Config win32;
     MacOSConfig macos;
@@ -595,7 +627,9 @@ struct Configuration
 
     MEO_JSONIZATION(
         controller,
+        MEO_OPT browser,
         MEO_OPT adb,
+        MEO_OPT harmonyos,
         MEO_OPT ios,
         MEO_OPT macos,
         MEO_OPT playcover,
@@ -647,12 +681,36 @@ struct RuntimeParam
         std::string config;
     };
 
+    struct BrowserParam
+    {
+        std::string target_id;
+        std::string user_data_dir;
+        std::string endpoint;
+        std::string url;
+        std::string executable;
+        MaaBrowserConnectionMode mode = MaaBrowserConnectionMode_Attach;
+        MaaBrowserInputMethod input = MaaBrowserInputMethod_Default;
+        bool headless = false;
+        int width = 0;
+        int height = 0;
+
+        MaaBrowserConnection connection() const
+        {
+            return { mode, user_data_dir.c_str(), endpoint.c_str(), url.c_str(), executable.c_str(), headless, width, height };
+        }
+    };
+
+    struct Win32ChildSessionParam
+    {
+    };
+
     struct Win32Param
     {
         void* hwnd = nullptr;
         MaaWin32ScreencapMethod screencap = MaaWin32ScreencapMethod_None;
         MaaWin32InputMethod mouse = MaaWin32InputMethod_None;
         MaaWin32InputMethod keyboard = MaaWin32InputMethod_None;
+        bool deferred_binding = false;
     };
 
     struct MacOSParam
@@ -681,6 +739,7 @@ struct RuntimeParam
         MaaLinuxInputMethod input = MaaLinuxInputMethod_None;
         std::string pipewire_source = "Gamescope";
         std::string wlr_socket_path;
+        std::string weston_socket_path;
         int uinput_screen_width = 0;
         int uinput_screen_height = 0;
         std::string eis_socket_path;
@@ -711,7 +770,19 @@ struct RuntimeParam
         std::filesystem::path cwd;
     };
 
-    std::variant<std::monostate, AdbParam, IOSParam, Win32Param, MacOSParam, PlayCoverParam, GamepadParam, LinuxParam, CustomParam>
+    std::variant<
+        std::monostate,
+        AdbParam,
+        IOSParam,
+        Win32Param,
+        MacOSParam,
+        PlayCoverParam,
+        GamepadParam,
+        LinuxParam,
+        CustomParam,
+        Configuration::HarmonyOSConfig,
+        Win32ChildSessionParam,
+        BrowserParam>
         controller_param;
     std::vector<std::filesystem::path> resource_path;
     size_t primary_resource_count = 0; // resource.path 加载数量，加载完成后、附加资源前校验 hash

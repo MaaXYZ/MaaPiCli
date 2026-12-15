@@ -30,6 +30,7 @@
 #include <unistd.h>
 #endif
 
+#include "Browser.h"
 #include "HotkeyMap.h"
 #include "MaaFramework/Utility/MaaUtility.h"
 #include "MaaUtils/Logger.h"
@@ -359,6 +360,7 @@ MaaLinuxScreencapMethod parse_linux_screencap_method(const std::string& method)
         { "Wlr", MaaLinuxScreencapMethod_Wlr },
         { "ExtImage", MaaLinuxScreencapMethod_ExtImage },
         { "PipeWire", MaaLinuxScreencapMethod_PipeWire },
+        { "Weston", MaaLinuxScreencapMethod_Weston },
     };
 
     if (auto it = mapping.find(method); it != mapping.end()) {
@@ -1433,7 +1435,14 @@ private:
 bool write_configuration(const Configuration& config, const TrustedConfigurationTarget& target, const ExistingConfigurationFile& existing)
 {
     std::ostringstream stream;
-    stream << config.to_json();
+    auto data = config.to_json();
+    if (config.browser.empty()) {
+        data.erase("browser");
+    }
+    if (!config.harmonyos.valid()) {
+        data.erase("harmonyos");
+    }
+    stream << data;
     if (!stream.good()) {
         LogError << "Failed to serialize configuration" << VAR(target.file_name());
         return false;
@@ -1466,6 +1475,8 @@ void merge_local_changes(const Configuration& baseline, const Configuration& loc
         persisted.controller.name = local.controller.name;
     }
     merge_field(&Configuration::adb);
+    merge_field(&Configuration::browser);
+    merge_field(&Configuration::harmonyos);
     merge_field(&Configuration::ios);
     // Native window handles are only valid in this session.
     if (persisted.controller.name == local.controller.name) {
@@ -1747,6 +1758,26 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
         runtime.controller_param = std::move(adb);
     } break;
 
+    case InterfaceData::Controller::Type::Browser: {
+        auto browser = browser_params(controller.browser, config_.browser);
+        if ((browser.mode != MaaBrowserConnectionMode_Launch && browser.target_id.empty())
+            || (browser.mode == MaaBrowserConnectionMode_Endpoint && browser.endpoint.empty())) {
+            LogError << "Select a browser page";
+            return std::nullopt;
+        }
+        runtime.controller_param = std::move(browser);
+        break;
+    }
+    case InterfaceData::Controller::Type::HarmonyOS:
+        if (!config_.harmonyos.valid()) {
+            LogError << "Select an HDC executable and device serial";
+            return std::nullopt;
+        }
+        runtime.controller_param = config_.harmonyos;
+        break;
+    case InterfaceData::Controller::Type::Win32ChildSession:
+        runtime.controller_param = RuntimeParam::Win32ChildSessionParam { };
+        break;
     case InterfaceData::Controller::Type::Custom: {
         const auto& custom = controller.custom.value();
         runtime.controller_param = RuntimeParam::CustomParam {
@@ -1787,7 +1818,8 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     case InterfaceData::Controller::Type::Win32: {
         RuntimeParam::Win32Param win32;
 
-        win32.hwnd = config_.win32.hwnd;
+        win32.deferred_binding = controller.win32.deferred_binding;
+        win32.hwnd = win32.deferred_binding ? nullptr : config_.win32.hwnd;
 
         // v2: parse from config, use default if not specified or invalid
         if (!controller.win32.screencap.empty()) {
@@ -1883,7 +1915,16 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
             lnx.input = MaaLinuxInputMethod_Wlr;
         }
 
-        lnx.wlr_socket_path = controller.lnx.wlr_socket_path.empty() ? config_.lnx.wlr_socket_path : controller.lnx.wlr_socket_path;
+        if (lnx.screencap == MaaLinuxScreencapMethod_Weston) {
+            if (config_.lnx.weston_socket_path.empty()) {
+                LogError << "Select a Weston socket";
+                return std::nullopt;
+            }
+            lnx.weston_socket_path = config_.lnx.weston_socket_path;
+        }
+        else {
+            lnx.wlr_socket_path = controller.lnx.wlr_socket_path.empty() ? config_.lnx.wlr_socket_path : controller.lnx.wlr_socket_path;
+        }
         lnx.uinput_screen_width = config_.lnx.uinput_screen_width;
         lnx.uinput_screen_height = config_.lnx.uinput_screen_height;
         lnx.eis_socket_path = config_.lnx.eis_socket_path;
@@ -1976,6 +2017,13 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     // PI_CONTROLLER: serialize selected controller with i18n resolved
     {
         json::value ctrl_json = controller.to_json();
+        if (controller.browser.empty()) {
+            ctrl_json.erase("browser");
+        }
+        if (controller.win32.deferred_binding) {
+            ctrl_json["win32"].erase("class_regex");
+            ctrl_json["win32"].erase("window_regex");
+        }
         if (!controller.custom) {
             ctrl_json.erase("custom");
         }

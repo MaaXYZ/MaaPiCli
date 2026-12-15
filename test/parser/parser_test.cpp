@@ -915,6 +915,8 @@ int main()
         require(android_ctrl && *android_ctrl == 113, "Android table should map Ctrl to KEYCODE_CTRL_LEFT (113)");
 
         // Combos: modifiers first, primary last, at most two modifiers.
+        auto hdc = parse("A", KeycodeSet::HarmonyOS);
+        require(hdc && hdc->primary == 29 && !parse("Ctrl+A", KeycodeSet::HarmonyOS), "HDC accepts single Android keys only");
         auto combo = parse("Ctrl+Shift+A", KeycodeSet::Win32Vk);
         require(
             combo && combo->canonical == "Ctrl+Shift+A" && combo->primary == 0x41 && combo->modifiers.size() == 2

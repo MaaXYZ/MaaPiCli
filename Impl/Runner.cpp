@@ -10,6 +10,7 @@
 #include <utility>
 
 #ifdef _WIN32
+#include <future>
 #include <system_error>
 #endif
 
@@ -39,7 +40,7 @@ MAA_PROJECT_INTERFACE_NS_BEGIN
 namespace
 {
 
-// v2.3.0 / v2.9.1: resolve pipeline `focus` message templates from tasker
+// v2.3.0 / v2.9.1: resolve pipeline `focus` message templates from context
 // notifications. CLI degrades every display channel to console output with a
 // channel prefix; `modal` cannot truly pause the pipeline in a CLI, so the
 // message is printed prominently instead.
@@ -482,7 +483,11 @@ std::string reconfig_linux(const RuntimeParam::LinuxParam& raw)
         { "use_win32_vk_code", raw.use_win32_vk_code },
     };
 
-    if (raw.screencap == MaaLinuxScreencapMethod_Wlr || raw.screencap == MaaLinuxScreencapMethod_ExtImage
+    if (raw.screencap == MaaLinuxScreencapMethod_Weston) {
+        obj["weston_socket_path"] = raw.weston_socket_path;
+    }
+    else if (
+        raw.screencap == MaaLinuxScreencapMethod_Wlr || raw.screencap == MaaLinuxScreencapMethod_ExtImage
         || raw.input == MaaLinuxInputMethod_Wlr) {
         obj["wlr_socket_path"] = raw.wlr_socket_path;
     }
@@ -571,7 +576,7 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
     }
 
     const auto* p_win32_param = std::get_if<RuntimeParam::Win32Param>(&param.controller_param);
-    if (p_win32_param && !p_win32_param->hwnd) {
+    if (p_win32_param && !p_win32_param->hwnd && !p_win32_param->deferred_binding) {
         LogError << "No matching Win32 window selected";
         return false;
     }
@@ -585,6 +590,12 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
     const auto cancelled = [cancellation]() {
         return cancellation && cancellation->exit_code() != 0;
     };
+#ifdef _WIN32
+    // Keep the Provider alive through tasker and controller teardown, including failed connections.
+    std::unique_ptr<MaaToolkitWin32ChildSession, decltype(&MaaToolkitWin32ChildSessionDestroy)> session(
+        nullptr,
+        MaaToolkitWin32ChildSessionDestroy);
+#endif
     MaaController* controller_handle = nullptr;
     bool saved_adb_target_not_detected = false;
     if (p_adb_param) {
@@ -601,6 +612,48 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
             adb_param.input,
             adb_param.config.c_str(),
             adb_param.agent_path.c_str());
+    }
+    else if (const auto* browser = std::get_if<RuntimeParam::BrowserParam>(&param.controller_param)) {
+        const auto connection = browser->connection();
+        controller_handle = MaaBrowserControllerCreate(browser->target_id.c_str(), &connection, browser->input);
+    }
+    else if (const auto* device = std::get_if<Configuration::HarmonyOSConfig>(&param.controller_param)) {
+        controller_handle = MaaHarmonyOSControllerCreate(
+            device->hdc_path.c_str(),
+            device->hdc_serial.c_str(),
+            MaaHarmonyOSScreencapMethod_Default,
+            MaaHarmonyOSInputMethod_Default,
+            "{}",
+            "");
+    }
+    else if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.controller_param)) {
+#ifdef _WIN32
+        auto* connection = MaaStringBufferCreate();
+        if (!connection) {
+            LogError << "Failed to allocate the Windows child desktop connection buffer";
+            return false;
+        }
+        OnScopeLeave([&]() { MaaStringBufferDestroy(connection); });
+        std::cout << "Starting Windows child desktop. Complete any Windows authorization or sign-in prompt to continue.\n" << std::flush;
+        try {
+            session.reset(std::async(std::launch::async, MaaToolkitWin32ChildSessionStartProvider, connection).get());
+        }
+        catch (const std::system_error& error) {
+            LogError << "Failed to start Windows child desktop worker" << error.what();
+            return false;
+        }
+        if (!session) {
+            LogError << "Failed to start Windows child desktop Provider";
+            return false;
+        }
+        if (cancelled()) {
+            return false;
+        }
+        controller_handle = MaaIpcControllerCreate(MaaStringBufferGet(connection));
+#else
+        LogError << "Win32ChildSession is only supported on Windows";
+        return false;
+#endif
     }
     else if (const auto* custom = std::get_if<RuntimeParam::CustomParam>(&param.controller_param)) {
         controller_handle = MaaCustomControllerCreateFromLibrary(custom->library.c_str(), custom->config.c_str());
@@ -681,8 +734,7 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
         return false;
     }
 
-    // v2.3.0: focus message templates arrive through tasker notifications.
-    MaaTaskerAddSink(tasker_handle, &on_tasker_event, nullptr);
+    MaaTaskerAddContextSink(tasker_handle, &on_tasker_event, nullptr);
 
     // 设置分辨率选项
     if (param.display_config.raw) {
