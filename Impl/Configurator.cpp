@@ -2001,7 +2001,7 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
 
     // v2.5.0: prepare PI_* env vars
     std::unordered_map<std::string, std::string> pi_env;
-    pi_env["PI_INTERFACE_VERSION"] = "v2.12.1";
+    pi_env["PI_INTERFACE_VERSION"] = "v2.13.0";
     pi_env["PI_CLIENT_NAME"] = "MaaPiCli";
 #ifndef MAA_PI_CLI_VERSION
 #define MAA_PI_CLI_VERSION "unknown"
