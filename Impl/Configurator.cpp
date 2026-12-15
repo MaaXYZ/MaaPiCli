@@ -1758,16 +1758,9 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
         runtime.controller_param = std::move(adb);
     } break;
 
-    case InterfaceData::Controller::Type::Browser: {
-        auto browser = browser_params(controller.browser, config_.browser);
-        if ((browser.mode != MaaBrowserConnectionMode_Launch && browser.target_id.empty())
-            || (browser.mode == MaaBrowserConnectionMode_Endpoint && browser.endpoint.empty())) {
-            LogError << "Select a browser page";
-            return std::nullopt;
-        }
-        runtime.controller_param = std::move(browser);
+    case InterfaceData::Controller::Type::Browser:
+        runtime.controller_param = browser_params(controller.browser, config_.browser);
         break;
-    }
     case InterfaceData::Controller::Type::HarmonyOS:
         if (!config_.harmonyos.valid()) {
             LogError << "Select an HDC executable and device serial";

@@ -342,8 +342,9 @@ bool Interactor::run()
     if (!ensure_pretask_options()) {
         return false;
     }
-    const bool is_macos = config_.configuration().controller.type == InterfaceData::Controller::Type::MacOS;
-    if (!is_macos && !save_config()) {
+    const bool resolve_after_pretasks =
+        controller->type == InterfaceData::Controller::Type::MacOS || controller->type == InterfaceData::Controller::Type::Browser;
+    if (!resolve_after_pretasks && !save_config()) {
         return false;
     }
 
@@ -353,18 +354,25 @@ bool Interactor::run()
         return false;
     }
 
-    if (is_macos) {
+    if (resolve_after_pretasks) {
         if (!Runner::run_pretasks(runtime->pretask)) {
             return false;
         }
-        // Resolve windows after pretasks, and do not execute those pretasks again in Runner.
+        // Pretasks may start the app or change the target. Do not execute them again in Runner.
         runtime->pretask.clear();
-        if (!check_macos_window()) {
-            return false;
+        if (controller->type == InterfaceData::Controller::Type::Browser) {
+            if (!select_browser(controller->browser, true)) {
+                return false;
+            }
+            runtime->controller_param = browser_params(controller->browser, config_.configuration().browser);
         }
-        const auto& macos = config_.configuration().macos;
-        auto& param = std::get<RuntimeParam::MacOSParam>(runtime->controller_param);
-        param.window_id = macos.window_id;
+        else {
+            if (!check_macos_window()) {
+                return false;
+            }
+            auto& param = std::get<RuntimeParam::MacOSParam>(runtime->controller_param);
+            param.window_id = config_.configuration().macos.window_id;
+        }
         if (!save_config()) {
             return false;
         }
@@ -809,6 +817,12 @@ bool Interactor::select_controller()
     }
     const auto& controller = all_controllers[index];
 
+    if (controller.type == InterfaceData::Controller::Type::Browser && !select_browser(controller.browser, false)) {
+        return false;
+    }
+    if (controller.type == InterfaceData::Controller::Type::HarmonyOS && !select_harmonyos()) {
+        return false;
+    }
     if (controller.type == InterfaceData::Controller::Type::IOS && config_.configuration().controller.name != controller.name) {
         config_.configuration().ios = { };
     }
@@ -817,11 +831,8 @@ bool Interactor::select_controller()
 
     switch (controller.type) {
     case InterfaceData::Controller::Type::Win32ChildSession:
-        return true;
     case InterfaceData::Controller::Type::Browser:
-        return select_browser(controller.browser, false);
     case InterfaceData::Controller::Type::HarmonyOS:
-        return select_harmonyos();
     case InterfaceData::Controller::Type::Custom:
         return true;
     case InterfaceData::Controller::Type::Adb:
@@ -980,7 +991,7 @@ bool Interactor::select_browser(const json::object& browser, bool reconnect)
         LogError << "Failed to enumerate browser pages";
         return false;
     }
-    std::vector<std::string> ids;
+    std::vector<const MaaToolkitBrowserPage*> pages;
     for (size_t i = 0; i < MaaToolkitBrowserPageListSize(list); ++i) {
         auto page = MaaToolkitBrowserPageListAt(list, i);
         std::string name = MaaToolkitBrowserPageGetTitle(page);
@@ -988,26 +999,33 @@ bool Interactor::select_browser(const json::object& browser, bool reconnect)
         if (!boost::regex_search(MAA_NS::to_u16(name), *title) || !boost::regex_search(MAA_NS::to_u16(address), *url)) {
             continue;
         }
-        ids.emplace_back(MaaToolkitBrowserPageGetTargetId(page));
-        if (reconnect && ids.back() == saved.get("target_id", "") && mode == saved.get("connection", "Attach")
+        const auto* id = MaaToolkitBrowserPageGetTargetId(page);
+        if (reconnect && id == saved.get("target_id", "") && mode == saved.get("connection", "Attach")
             && params.endpoint == saved.get("endpoint", "")) {
-            local["target_id"] = ids.back();
+            local["target_id"] = id;
             saved = std::move(local);
             return true;
         }
-        std::cout << MAA_NS::utf8_to_crt(
-            std::format("\t{}. {} ({})\n", ids.size(), MaaPiCliTerminal::sanitize(name), MaaPiCliTerminal::sanitize(address)));
+        pages.push_back(page);
     }
-    if (ids.empty()) {
+    if (pages.empty()) {
         LogError << "No matching browser pages";
         return false;
     }
-    auto choice = input(ids.size());
+    for (size_t i = 0; i < pages.size(); ++i) {
+        std::cout << MAA_NS::utf8_to_crt(
+            std::format(
+                "\t{}. {} ({})\n",
+                i + 1,
+                MaaPiCliTerminal::sanitize(MaaToolkitBrowserPageGetTitle(pages[i])),
+                MaaPiCliTerminal::sanitize(MaaToolkitBrowserPageGetUrl(pages[i]))));
+    }
+    auto choice = input(pages.size());
     if (!choice) {
         input_aborted_ = true;
         return false;
     }
-    local["target_id"] = ids[*choice - 1];
+    local["target_id"] = MaaToolkitBrowserPageGetTargetId(pages[*choice - 1]);
     saved = std::move(local);
     return true;
 }
@@ -2770,10 +2788,6 @@ bool Interactor::check_validity()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
 
-    if (config_.configuration().controller.type == InterfaceData::Controller::Type::Browser) {
-        const auto* controller = find_current_controller();
-        return controller && select_browser(controller->browser, true);
-    }
     if (config_.configuration().controller.type == InterfaceData::Controller::Type::HarmonyOS) {
         const auto& device = config_.configuration().harmonyos;
         return device.valid() || select_harmonyos();

@@ -293,6 +293,49 @@ void test_controller_declarations()
     std::filesystem::remove_all(root);
 }
 
+void test_browser_selection()
+{
+    using namespace MAA_PROJECT_INTERFACE_NS;
+    const auto root = unique_temp_directory();
+    const auto user = root / "user";
+    const auto profile = MaaNS::path_to_utf8_string(root / "offline-profile");
+    std::filesystem::create_directories(user / "config");
+    std::ofstream(root / "interface.json") << R"({
+        "interface_version":2,
+        "controller":[{"name":"previous","type":"Adb"},{"name":"web","type":"Browser"}],
+        "resource":[{"name":"default","path":["resource"]}],
+        "task":[{"name":"run","entry":"Run"}],
+        "pretask":{"exec":"/bin/sh","args":["-c","echo ready >> runs.txt"]}
+    })";
+    std::ofstream(user / "config/maa_pi_config.json") << R"({
+        "controller":{"name":"previous"},"resource":"default","task":[{"name":"run"}]
+    })";
+    {
+        // A failed switch followed by a successful resource selection must not save the failed controller.
+        StreamRedirector streams("1\n2\n" + profile + "\n2\n8\n");
+        Interactor interactor(user);
+        require(interactor.load(root) && interactor.interact(), "failed page discovery should return to the menu");
+    }
+    Configurator restored;
+    require(restored.load(root, user), "reload after a failed controller switch");
+    auto& config = restored.configuration();
+    require(config.controller.name == "previous" && config.browser.empty(), "keep the original controller if discovery failed");
+#ifndef _WIN32
+    config.controller.name = "web";
+    config.browser = { { "user_data_dir", profile }, { "target_id", "saved" } };
+    require(restored.save(user), "save an offline browser profile");
+    {
+        StreamRedirector streams;
+        Interactor interactor(user);
+        require(interactor.load(root) && !interactor.run(), "an offline profile cannot reconnect");
+    }
+    std::ifstream runs(root / "runs.txt");
+    require(std::string(std::istreambuf_iterator<char>(runs), { }) == "ready\n", "run pretasks once before reconnecting to the browser");
+    runs.close();
+#endif
+    std::filesystem::remove_all(root);
+}
+
 void test_gamepad()
 {
     using namespace MAA_PROJECT_INTERFACE_NS;
@@ -382,7 +425,9 @@ void test_cancellation(const std::filesystem::path& library)
     std::ofstream(root / "resource/pipeline/input.json") << R"({
         "PressKey":{"recognition":"DirectHit","action":"ClickKey","key":4,"post_delay":10000,
             "focus":{"Node.PipelineNode.Cancelled":{"content":"cancelled-{name}","display":"toast"},
-                     "Node.Action.Failed":{"content":"wrong-failure","display":"toast"}}},
+                     "Node.PipelineNode.Failed":{"content":"wrong-failure","display":"toast"}}},
+        "NoTemplate":{"recognition":"DirectHit","action":"ClickKey","key":4,"post_delay":10000,
+            "focus":{"Node.PipelineNode.Failed":{"content":"wrong-failure","display":"toast"}}},
         "Queued":{"recognition":"DirectHit","action":"ClickKey","key":3}
     })";
     RuntimeParam runtime;
@@ -392,9 +437,13 @@ void test_cancellation(const std::filesystem::path& library)
     runtime.task = { { "key", "PressKey", json::object { } }, { "queued", "Queued", json::object { } } };
     const auto original = std::filesystem::current_path();
     std::filesystem::current_path(root);
-    for (bool startup : { true, false }) {
+    for (std::string_view phase : { "startup", "PressKey", "NoTemplate" }) {
+        const bool startup = phase == "startup";
         if (startup) {
             std::ofstream("hold-connect").put('\n');
+        }
+        else {
+            runtime.task.front().entry = phase;
         }
         RunCancellation cancellation;
         require(!cancellation.request(130), "an idle run must reject cancellation");
@@ -412,7 +461,7 @@ void test_cancellation(const std::filesystem::path& library)
         if (!startup) {
             const auto output = streams.output().str();
             require(
-                output.find("[focus:toast] cancelled-PressKey") != std::string::npos
+                (output.find("[focus:toast] cancelled-PressKey") != std::string::npos) == (phase == "PressKey")
                     && output.find("[focus:toast] wrong-failure") == std::string::npos,
                 "match the node cancellation template only");
         }
@@ -423,6 +472,7 @@ void test_cancellation(const std::filesystem::path& library)
             std::filesystem::exists("last-key") != startup && !std::filesystem::exists("queued-key"),
             "cancellation must stop subsequent actions");
         require(std::filesystem::remove("released"), "cancellation must release the controller");
+        std::filesystem::remove("last-key");
         std::filesystem::remove("hold-connect");
     }
     std::filesystem::current_path(original);
@@ -958,6 +1008,7 @@ int main(int argc, char** argv)
     test_custom_controller();
     test_project_targets();
     test_controller_declarations();
+    test_browser_selection();
     test_gamepad();
     test_adb_device();
     test_macos_input_methods();

@@ -580,6 +580,13 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
         LogError << "No matching Win32 window selected";
         return false;
     }
+    const auto* browser = std::get_if<RuntimeParam::BrowserParam>(&param.controller_param);
+    if (browser
+        && ((browser->mode != MaaBrowserConnectionMode_Launch && browser->target_id.empty())
+            || (browser->mode == MaaBrowserConnectionMode_Endpoint && browser->endpoint.empty()))) {
+        LogError << "Select a browser page";
+        return false;
+    }
     if (!run_pretasks(param.pretask)) {
         return false;
     }
@@ -613,7 +620,7 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
             adb_param.config.c_str(),
             adb_param.agent_path.c_str());
     }
-    else if (const auto* browser = std::get_if<RuntimeParam::BrowserParam>(&param.controller_param)) {
+    else if (browser) {
         const auto connection = browser->connection();
         controller_handle = MaaBrowserControllerCreate(browser->target_id.c_str(), &connection, browser->input);
     }
