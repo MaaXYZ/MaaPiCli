@@ -198,6 +198,12 @@ runs:
           env:
               ARCH: ${{ inputs.arch }}
           run: |
+              runtime_prefix="$GITHUB_WORKSPACE/maafw-prefix"
+              if [[ -s "$runtime_prefix/lib/MaaUtils.lib" ]]; then
+                echo "Using the MaaUtils import library shipped with MaaFramework."
+                exit 0
+              fi
+
               if [[ "$ARCH" == "x86_64" ]]; then
                 cmake_preset="MSVC 2022"
                 deps_triplet="maa-x64-windows"
@@ -212,6 +218,7 @@ runs:
                 -DCMAKE_SYSTEM_VERSION="10.0.26100.0" \
                 -DBUILD_PICLI=OFF \
                 -DWITH_ADB_CONTROLLER=OFF \
+                -DWITH_BROWSER_CONTROLLER=OFF \
                 -DWITH_IOS_CONTROLLER=OFF \
                 -DWITH_WIN32_CONTROLLER=OFF \
                 -DWITH_CUSTOM_CONTROLLER=OFF \
@@ -223,7 +230,6 @@ runs:
               cmake --build build --preset "$cmake_preset - Release" --target MaaUtils
 
               source_prefix="$GITHUB_WORKSPACE/MaaFramework"
-              runtime_prefix="$GITHUB_WORKSPACE/maafw-prefix"
               import_lib="$(find "$source_prefix/build" -type f -path '*/Release/MaaUtils.lib' -print -quit)"
               test -n "$import_lib"
               test -s "$import_lib"

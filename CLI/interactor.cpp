@@ -364,7 +364,7 @@ bool Interactor::run()
             if (!select_browser(controller->browser, true)) {
                 return false;
             }
-            runtime->controller_param = browser_params(controller->browser, config_.configuration().browser);
+            runtime->extended_controller_param = browser_params(controller->browser, config_.configuration().browser);
         }
         else {
             if (!check_macos_window()) {

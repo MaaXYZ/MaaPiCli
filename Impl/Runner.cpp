@@ -562,6 +562,11 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
             cancellation->state_.compare_exchange_strong(expected, 0);
         }
     });
+    if (!std::holds_alternative<std::monostate>(param.controller_param)
+        && !std::holds_alternative<std::monostate>(param.extended_controller_param)) {
+        LogError << "A run accepts only one controller";
+        return false;
+    }
     const auto* p_adb_param = std::get_if<RuntimeParam::AdbParam>(&param.controller_param);
     if (p_adb_param) {
         constexpr std::string_view whitespace = " \t\r\n\v\f";
@@ -580,7 +585,7 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
         LogError << "No matching Win32 window selected";
         return false;
     }
-    const auto* browser = std::get_if<RuntimeParam::BrowserParam>(&param.controller_param);
+    const auto* browser = std::get_if<RuntimeParam::BrowserParam>(&param.extended_controller_param);
     if (browser
         && ((browser->mode != MaaBrowserConnectionMode_Launch && browser->target_id.empty())
             || (browser->mode == MaaBrowserConnectionMode_Endpoint && browser->endpoint.empty()))) {
@@ -624,7 +629,7 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
         const auto connection = browser->connection();
         controller_handle = MaaBrowserControllerCreate(browser->target_id.c_str(), &connection, browser->input);
     }
-    else if (const auto* device = std::get_if<Configuration::HarmonyOSConfig>(&param.controller_param)) {
+    else if (const auto* device = std::get_if<Configuration::HarmonyOSConfig>(&param.extended_controller_param)) {
         controller_handle = MaaHarmonyOSControllerCreate(
             device->hdc_path.c_str(),
             device->hdc_serial.c_str(),
@@ -633,7 +638,7 @@ bool Runner::run(const RuntimeParam& param, RunCancellation* cancellation)
             "{}",
             "");
     }
-    else if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.controller_param)) {
+    else if (std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(param.extended_controller_param)) {
 #ifdef _WIN32
         auto* connection = MaaStringBufferCreate();
         if (!connection) {

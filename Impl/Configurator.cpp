@@ -1759,17 +1759,17 @@ std::optional<RuntimeParam> Configurator::generate_runtime() const
     } break;
 
     case InterfaceData::Controller::Type::Browser:
-        runtime.controller_param = browser_params(controller.browser, config_.browser);
+        runtime.extended_controller_param = browser_params(controller.browser, config_.browser);
         break;
     case InterfaceData::Controller::Type::HarmonyOS:
         if (!config_.harmonyos.valid()) {
             LogError << "Select an HDC executable and device serial";
             return std::nullopt;
         }
-        runtime.controller_param = config_.harmonyos;
+        runtime.extended_controller_param = config_.harmonyos;
         break;
     case InterfaceData::Controller::Type::Win32ChildSession:
-        runtime.controller_param = RuntimeParam::Win32ChildSessionParam { };
+        runtime.extended_controller_param = RuntimeParam::Win32ChildSessionParam { };
         break;
     case InterfaceData::Controller::Type::Custom: {
         const auto& custom = controller.custom.value();

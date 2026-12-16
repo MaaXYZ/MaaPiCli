@@ -256,7 +256,7 @@ void test_controller_declarations()
     const auto desktop = cli.generate_runtime();
 #ifdef _WIN32
     require(
-        desktop && std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(desktop->controller_param),
+        desktop && std::holds_alternative<RuntimeParam::Win32ChildSessionParam>(desktop->extended_controller_param),
         "child desktop needs no window");
 #else
     require(!desktop, "child desktop is Windows only");
@@ -270,13 +270,13 @@ void test_controller_declarations()
     require(restored.load(root, user), "reload HDC selection");
     auto hdc = restored.generate_runtime();
     require(
-        hdc && std::get<Configuration::HarmonyOSConfig>(hdc->controller_param).hdc_serial == "test-serial"
+        hdc && std::get<Configuration::HarmonyOSConfig>(hdc->extended_controller_param).hdc_serial == "test-serial"
             && hdc->agent.at(0).env_vars.at("PI_CONTROLLER").find("hdc_serial") == std::string::npos,
         "HDC selection stays local");
     config.controller.name = "web";
     config.browser = { { "target_id", "old" }, { "url", "https://other.invalid" }, { "executable", "chrome" } };
     const auto launch = cli.generate_runtime();
-    auto* browser = launch ? std::get_if<RuntimeParam::BrowserParam>(&launch->controller_param) : nullptr;
+    auto* browser = launch ? std::get_if<RuntimeParam::BrowserParam>(&launch->extended_controller_param) : nullptr;
     require(
         browser && browser->mode == MaaBrowserConnectionMode_Launch && browser->target_id.empty() && browser->url == "https://example.org"
             && browser->headless && browser->input == MaaBrowserInputMethod_Touch && browser->width == 800 && browser->height == 600
@@ -285,7 +285,7 @@ void test_controller_declarations()
     config.controller.name = "existing";
     config.browser = { { "endpoint", "http://other.invalid" }, { "target_id", "tab" } };
     const auto existing = cli.generate_runtime();
-    browser = existing ? std::get_if<RuntimeParam::BrowserParam>(&existing->controller_param) : nullptr;
+    browser = existing ? std::get_if<RuntimeParam::BrowserParam>(&existing->extended_controller_param) : nullptr;
     require(
         browser && browser->endpoint == "http://localhost:9222" && browser->target_id == "tab"
             && browser->input == MaaBrowserInputMethod_Mouse,
