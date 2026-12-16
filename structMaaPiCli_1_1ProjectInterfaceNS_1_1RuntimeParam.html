@@ -25,7 +25,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MaaPiCli<span id="projectnumber">&#160;(main) v6.1.0-beta.2</span>
+   <div id="projectname">MaaPiCli<span id="projectnumber">&#160;(main) v6.1.0-rc.1</span>
    </div>
    <div id="projectbrief">Command-line ProjectInterface client for MaaFramework</div>
   </td>
@@ -105,6 +105,8 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Agent.html">Agent</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam.html">BrowserParam</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1CustomParam.html">CustomParam</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig.html">DisplayConfig</a></td></tr>
@@ -122,6 +124,8 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Pretask.html">Pretask</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Task.html">Task</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32ChildSessionParam.html">Win32ChildSessionParam</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param.html">Win32Param</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -144,6 +148,8 @@ Public Attributes</h2></td></tr>
 <tr class="separator:aef682f5e1d4730e3128841625ec1b8f8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:abd6c44aca5c37f6c9a19aa5dce9decd4" id="r_abd6c44aca5c37f6c9a19aa5dce9decd4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig.html">DisplayConfig</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abd6c44aca5c37f6c9a19aa5dce9decd4">display_config</a></td></tr>
 <tr class="separator:abd6c44aca5c37f6c9a19aa5dce9decd4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2a32d71ef0b2daebca9cd5e0b3546a6c" id="r_a2a32d71ef0b2daebca9cd5e0b3546a6c"><td class="memItemLeft" align="right" valign="top">std::variant&lt; std::monostate, <a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig.html">Configuration::HarmonyOSConfig</a>, <a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32ChildSessionParam.html">Win32ChildSessionParam</a>, <a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam.html">BrowserParam</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2a32d71ef0b2daebca9cd5e0b3546a6c">extended_controller_param</a></td></tr>
+<tr class="separator:a2a32d71ef0b2daebca9cd5e0b3546a6c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Member Data Documentation</h2>
 <a id="a29735d709ab281fb19f96122498c6bc0" name="a29735d709ab281fb19f96122498c6bc0"></a>
@@ -252,6 +258,20 @@ Public Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname"><a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig.html">DisplayConfig</a> MaaPiCli::ProjectInterfaceNS::RuntimeParam::display_config</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a2a32d71ef0b2daebca9cd5e0b3546a6c" name="a2a32d71ef0b2daebca9cd5e0b3546a6c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a32d71ef0b2daebca9cd5e0b3546a6c">&#9670;&#160;</a></span>extended_controller_param</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::variant&lt;std::monostate, <a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig.html">Configuration::HarmonyOSConfig</a>, <a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32ChildSessionParam.html">Win32ChildSessionParam</a>, <a class="el" href="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam.html">BrowserParam</a>&gt; MaaPiCli::ProjectInterfaceNS::RuntimeParam::extended_controller_param</td>
         </tr>
       </table>
 </div><div class="memdoc">

@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="619" column="23" bodyfile="include/ProjectInterface/Types.h" bodystart="619" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="653" column="23" bodyfile="include/ProjectInterface/Types.h" bodystart="653" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig_1a85895aa74eca2e0c6f70f600da51ce2a" prot="public" static="no" mutable="no">
         <type>std::optional&lt; int &gt;</type>
@@ -30,7 +30,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="620" column="23" bodyfile="include/ProjectInterface/Types.h" bodystart="620" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="654" column="23" bodyfile="include/ProjectInterface/Types.h" bodystart="654" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig_1aaa219e2f720ce05fc73de6c774a0f02a" prot="public" static="no" mutable="no">
         <type>std::optional&lt; std::array&lt; int, 2 &gt; &gt;</type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="621" column="23" bodyfile="include/ProjectInterface/Types.h" bodystart="621" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="655" column="23" bodyfile="include/ProjectInterface/Types.h" bodystart="655" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig_1af045b2b596131dc7e3661c0cf270d985" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -59,14 +59,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="622" column="14" bodyfile="include/ProjectInterface/Types.h" bodystart="622" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="656" column="14" bodyfile="include/ProjectInterface/Types.h" bodystart="656" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="include/ProjectInterface/Types.h" line="617" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="618" bodyend="623"/>
+    <location file="include/ProjectInterface/Types.h" line="651" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="652" bodyend="657"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig_1aaa219e2f720ce05fc73de6c774a0f02a" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::DisplayConfig</scope><name>expand</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1DisplayConfig_1a85895aa74eca2e0c6f70f600da51ce2a" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::DisplayConfig</scope><name>long_side</name></member>

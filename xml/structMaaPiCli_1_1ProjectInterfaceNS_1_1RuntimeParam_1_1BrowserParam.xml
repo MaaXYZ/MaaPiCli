@@ -1,0 +1,209 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.12.0" xml:lang="en-US">
+  <compounddef id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam" kind="struct" language="C++" prot="public">
+    <compoundname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</compoundname>
+    <includes refid="Types_8h" local="no">Types.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a5ab7bcdb9f91589dce0cdee42369ebe1" prot="public" static="no" mutable="no">
+        <type>std::string</type>
+        <definition>std::string MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::target_id</definition>
+        <argsstring></argsstring>
+        <name>target_id</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::target_id</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="686" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="686" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a2008599d77fb60b562f97e7114d4296d" prot="public" static="no" mutable="no">
+        <type>std::string</type>
+        <definition>std::string MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::user_data_dir</definition>
+        <argsstring></argsstring>
+        <name>user_data_dir</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::user_data_dir</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="687" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="687" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a71be502675add7d4a1c570f5d60ed57f" prot="public" static="no" mutable="no">
+        <type>std::string</type>
+        <definition>std::string MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::endpoint</definition>
+        <argsstring></argsstring>
+        <name>endpoint</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::endpoint</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="688" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="688" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1af42e978784ff2967fbe2b9231236eb6e" prot="public" static="no" mutable="no">
+        <type>std::string</type>
+        <definition>std::string MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::url</definition>
+        <argsstring></argsstring>
+        <name>url</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::url</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="689" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="689" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a93f226a266df87c681f0c9ab93a99fa2" prot="public" static="no" mutable="no">
+        <type>std::string</type>
+        <definition>std::string MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::executable</definition>
+        <argsstring></argsstring>
+        <name>executable</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::executable</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="690" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="690" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a68f25afded43fae72932638917f5b786" prot="public" static="no" mutable="no">
+        <type>MaaBrowserConnectionMode</type>
+        <definition>MaaBrowserConnectionMode MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::mode</definition>
+        <argsstring></argsstring>
+        <name>mode</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::mode</qualifiedname>
+        <initializer>= MaaBrowserConnectionMode_Attach</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="691" column="34" bodyfile="include/ProjectInterface/Types.h" bodystart="691" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1aa8dde9b345186373666887e63c0c8f58" prot="public" static="no" mutable="no">
+        <type>MaaBrowserInputMethod</type>
+        <definition>MaaBrowserInputMethod MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::input</definition>
+        <argsstring></argsstring>
+        <name>input</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::input</qualifiedname>
+        <initializer>= MaaBrowserInputMethod_Default</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="692" column="31" bodyfile="include/ProjectInterface/Types.h" bodystart="692" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a4b9e8100ea0de63e610f8a80e8fdc1c8" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::headless</definition>
+        <argsstring></argsstring>
+        <name>headless</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::headless</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="693" column="14" bodyfile="include/ProjectInterface/Types.h" bodystart="693" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1aecda8c14d76bf9758d8f2c2f85891471" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::width</definition>
+        <argsstring></argsstring>
+        <name>width</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::width</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="694" column="13" bodyfile="include/ProjectInterface/Types.h" bodystart="694" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a13282b446b70eeeaf4d75777201f1cd7" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::height</definition>
+        <argsstring></argsstring>
+        <name>height</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::height</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="695" column="13" bodyfile="include/ProjectInterface/Types.h" bodystart="695" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a92ca04e613a2d899c3c5ab2d29d0512f" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>MaaBrowserConnection</type>
+        <definition>MaaBrowserConnection MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::connection</definition>
+        <argsstring>() const</argsstring>
+        <name>connection</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam::connection</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="697" column="30" bodyfile="include/ProjectInterface/Types.h" bodystart="697" bodyend="700"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <collaborationgraph>
+      <node id="1">
+        <label>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</label>
+        <link refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam"/>
+        <childnode refid="2" relation="usage">
+          <edgelabel>endpoint</edgelabel>
+          <edgelabel>executable</edgelabel>
+          <edgelabel>target_id</edgelabel>
+          <edgelabel>url</edgelabel>
+          <edgelabel>user_data_dir</edgelabel>
+        </childnode>
+      </node>
+      <node id="3">
+        <label>std::basic_string&lt; Char &gt;</label>
+      </node>
+      <node id="2">
+        <label>std::string</label>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+    </collaborationgraph>
+    <location file="include/ProjectInterface/Types.h" line="684" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="685" bodyend="701"/>
+    <listofallmembers>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a92ca04e613a2d899c3c5ab2d29d0512f" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>connection</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a71be502675add7d4a1c570f5d60ed57f" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>endpoint</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a93f226a266df87c681f0c9ab93a99fa2" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>executable</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a4b9e8100ea0de63e610f8a80e8fdc1c8" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>headless</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a13282b446b70eeeaf4d75777201f1cd7" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>height</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1aa8dde9b345186373666887e63c0c8f58" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>input</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a68f25afded43fae72932638917f5b786" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>mode</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a5ab7bcdb9f91589dce0cdee42369ebe1" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>target_id</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1af42e978784ff2967fbe2b9231236eb6e" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>url</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a2008599d77fb60b562f97e7114d4296d" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>user_data_dir</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1aecda8c14d76bf9758d8f2c2f85891471" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</scope><name>width</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

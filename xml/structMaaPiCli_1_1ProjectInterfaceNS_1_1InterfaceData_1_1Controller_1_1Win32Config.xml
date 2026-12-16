@@ -74,6 +74,21 @@
         </inbodydescription>
         <location file="include/ProjectInterface/Types.h" line="63" column="25" bodyfile="include/ProjectInterface/Types.h" bodystart="63" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1a43bdefd23d96c702bd2f00cebee2035e" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config::deferred_binding</definition>
+        <argsstring></argsstring>
+        <name>deferred_binding</name>
+        <qualifiedname>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config::deferred_binding</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/ProjectInterface/Types.h" line="64" column="18" bodyfile="include/ProjectInterface/Types.h" bodystart="64" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
@@ -100,9 +115,10 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="57" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="58" bodyend="66"/>
+    <location file="include/ProjectInterface/Types.h" line="57" column="9" bodyfile="include/ProjectInterface/Types.h" bodystart="58" bodyend="73"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1af92340acebcc22d7ba17ec3ba4b0a641" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config</scope><name>class_regex</name></member>
+      <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1a43bdefd23d96c702bd2f00cebee2035e" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config</scope><name>deferred_binding</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1af5f4a29950a18d205e468187e14a15ab" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config</scope><name>keyboard</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1aaf37990da2e59caf8c14251ced07c8d8" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config</scope><name>mouse</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1af49755a168e54334b9e51cd4ef261e16" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::InterfaceData::Controller::Win32Config</scope><name>screencap</name></member>

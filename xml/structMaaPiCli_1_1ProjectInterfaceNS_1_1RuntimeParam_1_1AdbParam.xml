@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="627" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="627" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="661" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="661" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1a060489d0a3c123ae46a231846a09ddb6" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -30,7 +30,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="628" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="628" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="662" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="662" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1a63c790702ef215757bdbd474741f57ae" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="629" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="629" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="663" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="663" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1a54a93f0af08dc6687bb9ecef80b641ce" prot="public" static="no" mutable="no">
         <type>MaaAdbScreencapMethod</type>
@@ -59,7 +59,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="630" column="31" bodyfile="include/ProjectInterface/Types.h" bodystart="630" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="664" column="31" bodyfile="include/ProjectInterface/Types.h" bodystart="664" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1ac4e9b855fd149d6f65f8c4f3da4115f7" prot="public" static="no" mutable="no">
         <type>MaaAdbInputMethod</type>
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="631" column="27" bodyfile="include/ProjectInterface/Types.h" bodystart="631" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="665" column="27" bodyfile="include/ProjectInterface/Types.h" bodystart="665" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1abd946568285db7f724cc45fe9e14c2d7" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -89,7 +89,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="632" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="632" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="666" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="666" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1a9658096e889f7661a9fa801dcd370e3b" prot="public" static="no" mutable="no">
         <type>std::string</type>
@@ -103,7 +103,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="include/ProjectInterface/Types.h" line="633" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="633" bodyend="-1"/>
+        <location file="include/ProjectInterface/Types.h" line="667" column="21" bodyfile="include/ProjectInterface/Types.h" bodystart="667" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -131,7 +131,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="include/ProjectInterface/Types.h" line="625" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="626" bodyend="634"/>
+    <location file="include/ProjectInterface/Types.h" line="659" column="5" bodyfile="include/ProjectInterface/Types.h" bodystart="660" bodyend="668"/>
     <listofallmembers>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1a060489d0a3c123ae46a231846a09ddb6" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::AdbParam</scope><name>adb_path</name></member>
       <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1AdbParam_1a63c790702ef215757bdbd474741f57ae" prot="public" virt="non-virtual"><scope>MaaPiCli::ProjectInterfaceNS::RuntimeParam::AdbParam</scope><name>address</name></member>

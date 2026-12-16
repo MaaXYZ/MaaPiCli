@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['welcome_5fitems_0',['welcome_items',['../classMaaPiCli_1_1ProjectInterfaceNS_1_1Parser.html#a69793ad364794b8f5671ad68d00730e9',1,'MaaPiCli::ProjectInterfaceNS::Parser']]]
+  ['valid_0',['valid',['../structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig.html#aaec083226828e6befe34c8909328d4a2',1,'MaaPiCli::ProjectInterfaceNS::Configuration::HarmonyOSConfig']]]
 ];

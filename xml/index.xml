@@ -27,6 +27,19 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Agent_1a60f3bc1818800f473ab6e11499a74c59" kind="variable"><name>cwd</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Agent_1a740009594c93429e9b8fa76a90557fdd" kind="variable"><name>env_vars</name></member>
   </compound>
+  <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::RuntimeParam::BrowserParam</name>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a5ab7bcdb9f91589dce0cdee42369ebe1" kind="variable"><name>target_id</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a2008599d77fb60b562f97e7114d4296d" kind="variable"><name>user_data_dir</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a71be502675add7d4a1c570f5d60ed57f" kind="variable"><name>endpoint</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1af42e978784ff2967fbe2b9231236eb6e" kind="variable"><name>url</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a93f226a266df87c681f0c9ab93a99fa2" kind="variable"><name>executable</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a68f25afded43fae72932638917f5b786" kind="variable"><name>mode</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1aa8dde9b345186373666887e63c0c8f58" kind="variable"><name>input</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a4b9e8100ea0de63e610f8a80e8fdc1c8" kind="variable"><name>headless</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1aecda8c14d76bf9758d8f2c2f85891471" kind="variable"><name>width</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a13282b446b70eeeaf4d75777201f1cd7" kind="variable"><name>height</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1BrowserParam_1a92ca04e613a2d899c3c5ab2d29d0512f" kind="function"><name>connection</name></member>
+  </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Option::Case</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1aec30bc28719db084c7e4a95e8b89c345" kind="variable"><name>name</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Case_1ad269e313f177d9482f54668ed2a676af" kind="variable"><name>label</name></member>
@@ -36,7 +49,9 @@
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::Configuration</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1a1edbba04a08dc747537a089e7def9a6c" kind="variable"><name>controller</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1a40dafcc61c9257d588aa409b36be3c3e" kind="variable"><name>browser</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1a67244cccd12e82377bac948b4ad279f7" kind="variable"><name>adb</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1a6cd865b812600df554c321769e130ea5" kind="variable"><name>harmonyos</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1a90255b25c11dd134b2717350d9118dba" kind="variable"><name>ios</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1abbf0671843031bef2e41b393bcb7502b" kind="variable"><name>win32</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1a5a81a5ff72ed8f2ffdc139fa65162072" kind="variable"><name>macos</name></member>
@@ -98,6 +113,9 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ac94c85a98579e573f3d7a3774b6b7b19a221f6781b4faa2d321ca0d928f518d6e" kind="enumvalue"><name>Gamepad</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ac94c85a98579e573f3d7a3774b6b7b19aedc9f0a5a5d57797bf68e37364743831" kind="enumvalue"><name>Linux</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ac94c85a98579e573f3d7a3774b6b7b19a90589c47f06eb971d548591f23c285af" kind="enumvalue"><name>Custom</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ac94c85a98579e573f3d7a3774b6b7b19aef15fd2f45e6bb5ce57587895ba64f93" kind="enumvalue"><name>Browser</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ac94c85a98579e573f3d7a3774b6b7b19a65f507a12236055c9e3432205d32b067" kind="enumvalue"><name>HarmonyOS</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ac94c85a98579e573f3d7a3774b6b7b19a7c83aa55422de365aeecfe0da24f4694" kind="enumvalue"><name>Win32ChildSession</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a76f73ad5021c6a1a3199520036b3b3a4" kind="variable"><name>name</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a1d34b51b847a2c13258dad6089c3541a" kind="variable"><name>label</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1abbc2a95410c9203d8588cd065469bed5" kind="variable"><name>description</name></member>
@@ -110,6 +128,7 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1aa2ba053780c907b8d102a6ba5beada30" kind="variable"><name>display_raw</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a051da379edb2ad110b8c015ee2fe9eee" kind="variable"><name>attach_resource_path</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a3da1b9083cc58993e4f2e172e284dec5" kind="variable"><name>option</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a59263a3c826bc979618bc80db72b3638" kind="variable"><name>browser</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a4089ebaf26d731b37d2dbcb1f86dbef7" kind="variable"><name>ios</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1ad796ae54b515aa4f38bed2357cfef21f" kind="variable"><name>win32</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1a67d9bb00de44225be31a282e07d31f59" kind="variable"><name>macos</name></member>
@@ -155,6 +174,12 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Group_1aeee2829a8c0ca5aea2d40511cce28911" kind="variable"><name>description</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Group_1a28fd4ae3fdf3d85f8560f4658083bbef" kind="variable"><name>icon</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Group_1aa3c8c7e0ce02569933b2ded55642e001" kind="variable"><name>default_expand</name></member>
+  </compound>
+  <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::Configuration::HarmonyOSConfig</name>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig_1aabf5f873ded096c9f0cb252df97ef5fc" kind="variable"><name>hdc_path</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig_1a195e5200ce1891bb95aa792eafdd1d32" kind="variable"><name>hdc_serial</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig_1aaec083226828e6befe34c8909328d4a2" kind="function"><name>valid</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1HarmonyOSConfig_1ae9d4773e3c33ae3dabad0a94fb5529a3" kind="function"><name>operator==</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Hotkey" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Option::Hotkey</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Option_1_1Hotkey_1ae17dbe0354d47771d8d748716bbc6261" kind="variable"><name>name</name></member>
@@ -234,6 +259,7 @@
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1LinuxConfig" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::Configuration::LinuxConfig</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1LinuxConfig_1a35bea10e121367df3b2b932d8aa851b6" kind="variable"><name>wlr_socket_path</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1LinuxConfig_1a6aad5de114fcaaf80c17afc2143e81ea" kind="variable"><name>weston_socket_path</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1LinuxConfig_1a3c35b727b96b40b28467c43741f71b29" kind="variable"><name>uinput_screen_width</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1LinuxConfig_1a561ad10abb736e9095a4dd2d1d51f489" kind="variable"><name>uinput_screen_height</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1LinuxConfig_1a6509ea450207bdd30ed5325663dfa197" kind="variable"><name>eis_socket_path</name></member>
@@ -251,6 +277,7 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1ae179fca20cf093a6251719e9ed186da1" kind="variable"><name>input</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1ac017e707e0fa6670d95f1c6561c9701d" kind="variable"><name>pipewire_source</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1a2a94fe991d2e1bf971c21422053dfc76" kind="variable"><name>wlr_socket_path</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1a3f6bd9b94f35b2e8e0f632be3613d03e" kind="variable"><name>weston_socket_path</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1a676598c1e276d8a13ca1c1a2cb626315" kind="variable"><name>uinput_screen_width</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1ac357b7bceba794ec5cec03685cffb1bc" kind="variable"><name>uinput_screen_height</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1LinuxParam_1a4790f1214ba621dbedf380573a8ffe49" kind="variable"><name>eis_socket_path</name></member>
@@ -396,6 +423,7 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a8c8652ec16b160bdc60144e5203425d9" kind="variable"><name>pretask</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1aef682f5e1d4730e3128841625ec1b8f8" kind="variable"><name>agent</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1abd6c44aca5c37f6c9a19aa5dce9decd4" kind="variable"><name>display_config</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1a2a32d71ef0b2daebca9cd5e0b3546a6c" kind="variable"><name>extended_controller_param</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Setting" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::InterfaceData::Setting</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Setting_1ad83fc5dca4709f76370270540100b06d" kind="variable"><name>name</name></member>
@@ -427,6 +455,8 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Task_1a91530504a8e6f4b36030ca70344a32eb" kind="variable"><name>entry</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Task_1aadcaf0b7b78d08cbe2b292064ecd9d4c" kind="variable"><name>pipeline_override</name></member>
   </compound>
+  <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32ChildSessionParam" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::RuntimeParam::Win32ChildSessionParam</name>
+  </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::Configuration::Win32Config</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1af365d129cbf383a54de38ff43fd58c9f" kind="variable"><name>hwnd</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1Configuration_1_1Win32Config_1a326dc16b6e538935e146475e968a7d2b" kind="variable"><name>class_name</name></member>
@@ -439,12 +469,14 @@
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1af49755a168e54334b9e51cd4ef261e16" kind="variable"><name>screencap</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1aaf37990da2e59caf8c14251ced07c8d8" kind="variable"><name>mouse</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1af5f4a29950a18d205e468187e14a15ab" kind="variable"><name>keyboard</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1InterfaceData_1_1Controller_1_1Win32Config_1a43bdefd23d96c702bd2f00cebee2035e" kind="variable"><name>deferred_binding</name></member>
   </compound>
   <compound refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param" kind="struct"><name>MaaPiCli::ProjectInterfaceNS::RuntimeParam::Win32Param</name>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param_1a586a084f5467442e7a771086714fe4d3" kind="variable"><name>hwnd</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param_1a0e4b5c5a289bf64044e83c4f1e521996" kind="variable"><name>screencap</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param_1ae42e22c30738dbe532f9e1c6a77526f4" kind="variable"><name>mouse</name></member>
     <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param_1ade7ec03c10d2a8402cb9ea8a3be74749" kind="variable"><name>keyboard</name></member>
+    <member refid="structMaaPiCli_1_1ProjectInterfaceNS_1_1RuntimeParam_1_1Win32Param_1a58fd1169dc6a705d2a435518a35a96d8" kind="variable"><name>deferred_binding</name></member>
   </compound>
   <compound refid="namespaceMaaPiCli" kind="namespace"><name>MaaPiCli</name>
   </compound>
