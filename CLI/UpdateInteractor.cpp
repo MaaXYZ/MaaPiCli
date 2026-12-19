@@ -7,8 +7,7 @@
 #include <iostream>
 #include <stdexcept>
 #ifdef _WIN32
-#include <shellapi.h>
-#include <windows.h>
+#include "MaaUtils/SafeWindows.hpp"
 #endif
 
 namespace update
