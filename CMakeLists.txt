@@ -4,6 +4,11 @@ project(MaaPiCli VERSION 0.1.0 LANGUAGES CXX)
 
 option(MaaPiCli_BUILD_EXECUTABLE "build the MaaPiCli executable" ON)
 option(MaaPiCli_BUILD_TESTS "build the MaaPiCli tests" OFF)
+option(MaaPiCli_BUILD_UPDATER "build the project updater with the CLI" ON)
+
+if(MaaPiCli_BUILD_TESTS)
+    enable_testing()
+endif()
 
 find_package(Boost REQUIRED CONFIG COMPONENTS system regex)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
@@ -100,6 +105,13 @@ if(MaaPiCli_BUILD_EXECUTABLE)
     add_executable(MaaPiCli CLI/main.cpp)
 
     target_link_libraries(MaaPiCli PRIVATE MaaPiCli::Core)
+    if(MaaPiCli_BUILD_UPDATER)
+        add_subdirectory(Updater)
+        target_sources(MaaPiCli PRIVATE CLI/UpdateInteractor.cpp Updater/Credentials.cpp)
+        target_compile_definitions(MaaPiCli PRIVATE MAAPICLI_UPDATER)
+        target_link_libraries(MaaPiCli PRIVATE MaaPiCliUpdateNetwork)
+        add_dependencies(MaaPiCli MaaPiCliUpdater)
+    endif()
 
     if(APPLE)
         set_target_properties(MaaPiCli PROPERTIES INSTALL_RPATH "@executable_path")
@@ -115,8 +127,6 @@ if(MaaPiCli_BUILD_EXECUTABLE)
 endif()
 
 if(MaaPiCli_BUILD_TESTS)
-    enable_testing()
-
     add_executable(MaaPiCliHotkeyTest test/cli/hotkey_test.cpp)
     target_link_libraries(MaaPiCliHotkeyTest PRIVATE MaaPiCli::Core)
     add_test(NAME MaaPiCliHotkeyTest COMMAND MaaPiCliHotkeyTest)
