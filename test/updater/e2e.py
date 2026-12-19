@@ -115,8 +115,24 @@ def package(server, candidate):
 def check_cdk(server, executable, run):
     """Confirm quota consent, a single authorization and no download or startup request."""
     options = {key: value for key, value in run.items() if key != "stdin"}
-    missing = subprocess.run([executable, "--check-cdk", "--yes"], **run)
-    assert missing.returncode == 1 and not server.calls
+    for args in ([], ["--yes"]):
+        missing = subprocess.run([executable, "--check-cdk", *args], **run)
+        assert missing.returncode == 1 and not server.calls
+        assert b"No MirrorChyan CDK" in missing.stderr and b"Continue?" not in missing.stdout
+    if os.name == "posix":
+        # Give the hidden prompt a real terminal, with no saved or inherited key.
+        master, terminal = os.openpty()
+        try:
+            os.write(master, b"y\ntest-only\n")
+            result = subprocess.run([executable, "--check-cdk"], stdin=terminal, **options)
+            assert result.returncode == 0 and server.calls == ["authorize"]
+            assert b"this query only" in result.stdout and b"test-only" not in result.stdout + result.stderr
+        finally:
+            os.close(terminal)
+            os.close(master)
+        server.calls.clear()
+        missing = subprocess.run([executable, "--check-cdk", "--yes"], **run)
+        assert missing.returncode == 1 and not server.calls
     options["env"] = dict(run["env"], MAAPICLI_MIRRORCHYAN_CDK="test-only")
     for args, reply, expected in [([], b"n\n", 1), ([], b"y\n", 0), (["--yes"], b"", 0)]:
         server.calls.clear()

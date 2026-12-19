@@ -8,6 +8,8 @@
 #include <stdexcept>
 #ifdef _WIN32
 #include "MaaUtils/SafeWindows.hpp"
+#else
+#include <unistd.h>
 #endif
 
 namespace update
@@ -17,6 +19,17 @@ namespace
 std::atomic<bool> downloading = false;
 std::atomic<bool> cancelled = false;
 static_assert(std::atomic<bool>::is_always_lock_free);
+
+// Never open a separate console for a hidden credential when stdin is redirected.
+bool can_prompt_key()
+{
+#ifdef _WIN32
+    DWORD mode = 0;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) != 0;
+#else
+    return isatty(STDIN_FILENO) != 0;
+#endif
+}
 
 // Collect an explicit affirmative answer. Closed input never implies consent.
 bool confirm(const std::string& message)
@@ -121,7 +134,7 @@ void UpdateInteractor::remember_check()
 // Read credentials from a non-echoing terminal, outside managed project files.
 bool UpdateInteractor::prompt_key()
 {
-    if (project_.rid.empty() || options_.yes) {
+    if (project_.rid.empty() || options_.yes || !can_prompt_key()) {
         return false;
     }
     std::cout << "\nConfigure MirrorChyan CDK\n1. Use for this session only\n2. Save securely\n3. Cancel\n";
@@ -405,11 +418,14 @@ int UpdateInteractor::check_cdk()
     if (project_.rid.empty() || !project_.multi.has_value()) {
         throw std::runtime_error("This project does not specify a MirrorChyan RID and platform policy.");
     }
+    if (!credentials_.available() && (options_.yes || !can_prompt_key())) {
+        throw std::runtime_error("No MirrorChyan CDK configured");
+    }
     if (!options_.yes && !confirm("Checking CDK validity may consume one daily download quota.\nContinue?")) {
         return 1;
     }
     auto key = credentials_.get();
-    if (key.empty() && !options_.yes) {
+    if (key.empty() && !options_.yes && can_prompt_key()) {
         std::cout << "MirrorChyan CDK (hidden, this query only): " << std::flush;
         key = read_hidden_line().value_or("");
         std::cout << '\n';
