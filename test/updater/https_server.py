@@ -39,6 +39,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.calls.append("resume")
             else:
                 self.server.calls.append("full")
+        elif request.path == "/denied":
+            status = 403
+            body = b'{"code":7003}'
+            self.server.calls.append("denied")
         elif request.path == "/redirect":
             status = 302
             headers["Location"] = f"http://127.0.0.1:{self.server.server_port}/insecure"
@@ -93,7 +97,7 @@ def main():
             [client, f"https://127.0.0.1:{server.server_port}"], check=True, cwd=root,
             env={**os.environ, "MAAPICLI_TEST_CA": str(root / "test.pem")}, timeout=30,
         )
-        assert server.calls == ["check", "authorize", "resume", "full", "redirect"], server.calls
+        assert server.calls == ["denied", "check", "authorize", "resume", "full", "redirect"], server.calls
 
 
 if __name__ == "__main__":

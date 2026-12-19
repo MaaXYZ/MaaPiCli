@@ -97,6 +97,7 @@ namespace
 struct Transfer
 {
     const Cancel& cancel;
+    long status = 0;
     std::string body;
     std::ofstream file;
     long long offset = 0;
@@ -166,7 +167,7 @@ CURLcode request(const std::string& url, Transfer& transfer)
     curl_easy_setopt(c, CURLOPT_MAXREDIRS, 5L);
     curl_easy_setopt(c, CURLOPT_USERAGENT, "MaaPiCli");
     curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
-    curl_easy_setopt(c, CURLOPT_FAILONERROR, 1L);
+    curl_easy_setopt(c, CURLOPT_FAILONERROR, transfer.file.is_open() ? 1L : 0L);
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 8L);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, transfer.file.is_open() ? 3600L : 15L);
     curl_easy_setopt(c, CURLOPT_LOW_SPEED_LIMIT, 128L);
@@ -180,9 +181,8 @@ CURLcode request(const std::string& url, Transfer& transfer)
         curl_easy_setopt(c, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(transfer.offset));
     }
     auto result = curl_easy_perform(c);
-    long code = 0;
-    curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
-    if (result == CURLE_OK && code != (transfer.offset ? 206 : 200)) {
+    curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &transfer.status);
+    if (transfer.file.is_open() && result == CURLE_OK && transfer.status != (transfer.offset ? 206 : 200)) {
         return CURLE_HTTP_RETURNED_ERROR;
     }
     return result;
@@ -190,14 +190,17 @@ CURLcode request(const std::string& url, Transfer& transfer)
 }
 
 // Fetch metadata without exposing the URL in errors.
-std::string get_https(const std::string& url, const Cancel& cancel)
+HttpResponse get_https(const std::string& url, const Cancel& cancel)
 {
     Transfer t { cancel };
     auto result = request(url, t);
     if (result != CURLE_OK) {
-        throw std::runtime_error(curl_easy_strerror(result));
+        if (result == CURLE_ABORTED_BY_CALLBACK) {
+            throw UpdateError(Failure::Cancelled, "Request cancelled");
+        }
+        throw UpdateError(Failure::Network, curl_easy_strerror(result), t.status);
     }
-    return std::move(t.body);
+    return { t.status, std::move(t.body) };
 }
 
 // Resume only a partial file belonging to this immutable digest.
@@ -257,8 +260,14 @@ Path download(const Asset& asset, const Path& cache, const Cancel& cancel)
         if (t.offset && (result == CURLE_RANGE_ERROR || result == CURLE_HTTP_RETURNED_ERROR)) {
             fs::remove(part);
         }
-        if (attempt == 2 || cancel()) {
-            throw std::runtime_error(curl_easy_strerror(result));
+        if (cancel() || result == CURLE_ABORTED_BY_CALLBACK) {
+            throw UpdateError(Failure::Cancelled, "Download cancelled");
+        }
+        if (attempt == 2) {
+            throw UpdateError(
+                result == CURLE_HTTP_RETURNED_ERROR ? Failure::Service : Failure::Network,
+                curl_easy_strerror(result),
+                t.status);
         }
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }

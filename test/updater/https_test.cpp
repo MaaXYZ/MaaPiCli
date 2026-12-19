@@ -19,6 +19,10 @@ int main(int argc, char** argv)
         const auto get = [&](const std::string& url) {
             return get_https(base + url.substr(url.find('/', 8)), active);
         };
+        const auto denied = get_https(base + "/denied", active);
+        if (denied.status != 403 || denied.body != R"({"code":7003})") {
+            return 1;
+        }
         auto release = check(p, "stable", get);
         if (release.version != "v2.0.0" || release.source != "mirrorchyan") {
             return 1;

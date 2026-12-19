@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -14,7 +15,40 @@ namespace update
 {
 namespace fs = std::filesystem;
 using Path = fs::path;
-using Get = std::function<std::string(const std::string&)>;
+
+struct HttpResponse
+{
+    long status;
+    std::string body;
+};
+
+enum class Failure
+{
+    Network,
+    Service,
+    Credential,
+    Unavailable,
+    Cancelled,
+    Configuration
+};
+
+struct UpdateError : std::runtime_error
+{
+    // Preserve status codes without exposing request URLs or response bodies.
+    UpdateError(Failure reason, const std::string& message, long status = 0, std::optional<int> code = { })
+        : std::runtime_error(message)
+        , reason(reason)
+        , status(status)
+        , code(code)
+    {
+    }
+
+    Failure reason;
+    long status;
+    std::optional<int> code;
+};
+
+using Get = std::function<HttpResponse(const std::string&)>;
 using Cancel = std::function<bool()>;
 
 struct Project
@@ -75,7 +109,7 @@ std::vector<Asset> assets(
     const std::string& cdk,
     const Get& get);
 std::string source_for(const Project& project, const std::string& preference, bool has_key);
-std::string get_https(const std::string& url, const Cancel& cancel);
+HttpResponse get_https(const std::string& url, const Cancel& cancel);
 Path download(const Asset& asset, const Path& cache, const Cancel& cancel);
 std::string sha256(const Path& file);
 Path extract(const Path& file, const Path& stage, const Cancel& cancel);

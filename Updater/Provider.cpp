@@ -48,9 +48,13 @@ std::string encode(const std::string& value)
 // Parse API data without including sensitive request URLs or response bodies in errors.
 json::value fetch(const Get& get, const std::string& url)
 {
-    auto data = json::parse(get(url));
+    const auto response = get(url);
+    if (response.status < 200 || response.status >= 300) {
+        throw UpdateError(Failure::Service, "Release request failed (HTTP " + std::to_string(response.status) + ")", response.status);
+    }
+    auto data = json::parse(response.body);
     if (!data) {
-        throw std::runtime_error("Invalid release metadata");
+        throw UpdateError(Failure::Service, "Invalid release metadata", response.status);
     }
     return std::move(*data);
 }
