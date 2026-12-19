@@ -9,6 +9,8 @@ on:
             - '.github/workflows/meta.yml'
             - '.github/actions/setup-maafw/**'
             - 'CLI/**'
+            - 'Updater/**'
+            - 'test/updater/**'
             - 'Impl/**'
             - 'include/**'
             - 'maafw-version.txt'
@@ -23,6 +25,8 @@ on:
             - '.github/workflows/meta.yml'
             - '.github/actions/setup-maafw/**'
             - 'CLI/**'
+            - 'Updater/**'
+            - 'test/updater/**'
             - 'Impl/**'
             - 'include/**'
             - 'maafw-version.txt'
@@ -115,7 +119,7 @@ jobs:
                   cmake_args=(
                     -S .
                     -B build-maapicli
-                    -DCMAKE_PREFIX_PATH="${{ steps.setup-maafw.outputs.install-prefix }};${{ steps.setup-maafw.outputs.dependency-prefix }}"
+                    -DCMAKE_PREFIX_PATH="${{ steps.setup-maafw.outputs.updater-prefix }};${{ steps.setup-maafw.outputs.install-prefix }};${{ steps.setup-maafw.outputs.dependency-prefix }}"
                     -DCMAKE_BUILD_TYPE="$build_config"
                     -DMaaPiCli_BUILD_TESTS=ON
                   )

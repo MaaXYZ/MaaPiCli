@@ -23,6 +23,9 @@ outputs:
     dependency-prefix:
         description: Installed MaaDeps prefix required by exported CMake targets
         value: ${{ steps.prefixes.outputs.dependency-prefix }}
+    updater-prefix:
+        description: Static networking and archive dependencies
+        value: ${{ steps.prefixes.outputs.updater-prefix }}
     openssl-prefix:
         description: Installed target-architecture OpenSSL prefix on Linux
         value: ${{ steps.prefixes.outputs.openssl-prefix }}
@@ -142,7 +145,6 @@ runs:
           run: python tools/maadeps-download.py "$DEPS_ARCH-$DEPS_OS"
 
         - name: Checkout MaaDeps toolchain
-          if: runner.os == 'Linux'
           uses: actions/checkout@v7
           with:
               repository: MaaXYZ/MaaDeps
@@ -150,46 +152,43 @@ runs:
               path: MaaDeps
               submodules: recursive
 
-        - name: Cache Linux OpenSSL
-          id: cache-openssl
-          if: runner.os == 'Linux'
+        - name: Cache updater dependencies
+          id: cache-updater
           uses: actions/cache@v6
           with:
               path: MaaDeps/vcpkg/installed
-              key: linux-openssl-${{ inputs.arch }}-${{ inputs.maadeps-version }}
+              key: updater-v1-${{ runner.os }}-${{ inputs.arch }}-${{ inputs.maadeps-version }}
 
-        - name: Install Linux OpenSSL
-          if: runner.os == 'Linux' && steps.cache-openssl.outputs.cache-hit != 'true'
+        - name: Install static updater dependencies
+          if: steps.cache-updater.outputs.cache-hit != 'true'
           shell: bash
           working-directory: ${{ github.workspace }}/MaaDeps
           env:
               DEPS_ARCH: ${{ steps.resolve.outputs.deps-arch }}
+              DEPS_OS: ${{ steps.resolve.outputs.deps-os }}
           run: |
-              ln -s "$GITHUB_WORKSPACE/MaaFramework/source/MaaUtils/MaaDeps/x-tools" x-tools
-
-              triplet="maa-$DEPS_ARCH-linux"
+              triplet="maa-$DEPS_ARCH-$DEPS_OS"
               vcpkg_root="$PWD/vcpkg"
-              export VCPKG_OVERLAY_TRIPLETS="$PWD/vcpkg-overlay/triplets"
-              export VCPKG_OVERLAY_PORTS="$PWD/vcpkg-overlay/ports"
-
-              if [[ ! -f "$vcpkg_root/vcpkg" ]]; then
-                  if [[ ! -f "$vcpkg_root/bootstrap_vcpkg.bat" ]]; then
-                      git submodule update --init --recommend-shallow vcpkg
-                  fi
-                  "$vcpkg_root/bootstrap-vcpkg.sh" -disableMetrics
+              ports=("libarchive[core]:$triplet" "zlib:$triplet")
+              if [[ "$RUNNER_OS" == "Linux" ]]; then
+                  ln -s "$GITHUB_WORKSPACE/MaaFramework/source/MaaUtils/MaaDeps/x-tools" x-tools
+                  ports+=("curl[core,openssl]:$triplet" "openssl:$triplet")
+              elif [[ "$RUNNER_OS" == "Windows" ]]; then
+                  ports+=("curl[core,sspi,ssl]:$triplet")
               fi
 
-              # Install in classic mode; MaaDeps root contains a manifest.
+              if [[ "$RUNNER_OS" == "Windows" ]]; then
+                  (cd vcpkg && ./bootstrap-vcpkg.bat -disableMetrics)
+              else
+                  "$vcpkg_root/bootstrap-vcpkg.sh" -disableMetrics
+              fi
               (
                   cd "$GITHUB_WORKSPACE"
-                  "$vcpkg_root/vcpkg" install \
-                    "openssl:$triplet" \
+                  "$vcpkg_root/vcpkg" install "${ports[@]}" \
                     --x-install-root="$vcpkg_root/installed" \
-                    --overlay-triplets="$VCPKG_OVERLAY_TRIPLETS" \
-                    --overlay-ports="$VCPKG_OVERLAY_PORTS"
+                    --overlay-triplets="$GITHUB_WORKSPACE/MaaDeps/vcpkg-overlay/triplets" \
+                    --overlay-ports="$GITHUB_WORKSPACE/MaaDeps/vcpkg-overlay/ports"
               )
-
-              rm -rf vcpkg/buildtrees vcpkg/packages vcpkg/downloads
 
         - name: Build Windows MaaUtils import library
           if: runner.os == 'Windows'
@@ -271,6 +270,8 @@ runs:
           run: |
               install_prefix="$GITHUB_WORKSPACE/maafw-prefix"
               dependency_prefix="$GITHUB_WORKSPACE/MaaFramework/source/MaaUtils/MaaDeps/vcpkg/installed/maa-$DEPS_ARCH-$DEPS_OS"
+              updater_prefix="$GITHUB_WORKSPACE/MaaDeps/vcpkg/installed/maa-$DEPS_ARCH-$DEPS_OS"
+              test -f "$updater_prefix/include/archive.h"
               openssl_prefix=""
               toolchain_file=""
               if [[ "$RUNNER_OS" == "Linux" ]]; then
@@ -288,11 +289,13 @@ runs:
               if [[ "$RUNNER_OS" == "Windows" ]]; then
                   install_prefix=$(cygpath -m "$install_prefix")
                   dependency_prefix=$(cygpath -m "$dependency_prefix")
+                  updater_prefix=$(cygpath -m "$updater_prefix")
               fi
 
               {
                   echo "install-prefix=$install_prefix"
                   echo "dependency-prefix=$dependency_prefix"
+                  echo "updater-prefix=$updater_prefix"
                   echo "openssl-prefix=$openssl_prefix"
                   echo "toolchain-file=$toolchain_file"
               } >> "$GITHUB_OUTPUT"
