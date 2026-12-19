@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
@@ -28,7 +29,8 @@ class ProjectServer(Handler):
             if "cdk" in params:
                 server.calls.append("authorize")
                 assert params["cdk"] == ["test-only"]
-                data.update(url=url, filesize=server.size, sha256=server.digest, update_type="full")
+                data.update(url=url, filesize=server.size, sha256=server.digest, update_type="full",
+                            cdk_expired_time=int(time.time()) + 30 * 86400 + 3600)
             else:
                 server.calls.append("check")
             response = dict(code=0, data=data)
@@ -123,6 +125,7 @@ def exercise(server, folder, client, helper, runtime, broken):
     result = subprocess.run([root / entry, "--update", "--yes"], **run)
     output = result.stdout + result.stderr
     assert b"test-only" not in output
+    assert (b"Remaining: 30 days" in output) == broken, output[-1000:]
     assert result.returncode == 10, (result.returncode, output[-1000:])
     assert server.calls == ["check", "authorize" if broken else "pin", "download"], server.calls
     work = next((parent / ".maapicli-update").iterdir())

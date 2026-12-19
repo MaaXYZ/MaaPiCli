@@ -1,6 +1,7 @@
 #include "Credentials.h"
 #include "Impl/SecretStore.h"
 #include <cstdlib>
+#include <ctime>
 #include <stdexcept>
 #ifdef _WIN32
 #include <windows.h>
@@ -9,6 +10,38 @@
 namespace update
 {
 using MAA_PROJECT_INTERFACE_NS::SecretStore;
+
+// Format the server's Unix seconds in local time, but count complete 24-hour periods.
+CdkStatus describe_cdk(long long expires, long long now)
+{
+    const CdkStatus unknown { false, "MirrorChyan CDK\n  Status: Unknown\n  Expiration: Unknown\n  Remaining: Unknown\n" };
+    if (expires <= 0 || expires > 253'402'300'799LL) {
+        return unknown;
+    }
+    const auto timestamp = static_cast<std::time_t>(expires);
+    std::tm local { };
+#ifdef _WIN32
+    if (localtime_s(&local, &timestamp) != 0) {
+#else
+    if (!localtime_r(&timestamp, &local)) {
+#endif
+        return unknown;
+    }
+    char date[32];
+    if (!std::strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &local)) {
+        return unknown;
+    }
+    const bool expired = expires <= now;
+    const auto days = (expires - now) / 86400;
+    std::string remaining = expired ? "Expired" : "Less than 1 day";
+    if (days > 0) {
+        remaining = std::to_string(days) + (days == 1 ? " day" : " days");
+    }
+    std::string description = "MirrorChyan CDK\n  Status: ";
+    description += expired ? "Expired" : "Valid";
+    description += std::string("\n  Expiration: ") + date + "\n  Remaining: " + remaining + "\n";
+    return { expired, std::move(description) };
+}
 
 // Strip the temporary CDK even when the process will run tasks directly.
 std::string take_environment_key()

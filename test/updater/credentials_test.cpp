@@ -6,6 +6,25 @@
 
 using namespace update;
 
+// Exercise exact time boundaries without depending on the host clock or time zone.
+void test_expiration()
+{
+    constexpr long long now = 1'800'000'000;
+    for (const auto& [expires, expected] : std::vector<std::pair<long long, std::string>> { { 0, "Unknown" },
+                                                                                            { -1, "Unknown" },
+                                                                                            { now * 1000, "Unknown" },
+                                                                                            { now - 1, "Expired" },
+                                                                                            { now, "Expired" },
+                                                                                            { now + 86399, "Less than 1 day" },
+                                                                                            { now + 86400, "1 day" },
+                                                                                            { now + 259199, "2 days" } }) {
+        auto status = describe_cdk(expires, now);
+        if (status.description.find("Remaining: " + expected + "\n") == std::string::npos || status.expired != (expected == "Expired")) {
+            throw std::runtime_error("Incorrect CDK expiration");
+        }
+    }
+}
+
 // Redirect credential files to a disposable user profile in this process only.
 int main()
 {
@@ -24,6 +43,7 @@ int main()
     const Project project { "fixture-" + unique, "v1.0.0", "", "Demo", false };
     Credentials saved(project, { });
     try {
+        test_expiration();
         saved.store("sample-value");
         Credentials current(project, take_environment_key());
         if (std::getenv(variable) || current.get() != "temporary" || saved.get() != "sample-value") {

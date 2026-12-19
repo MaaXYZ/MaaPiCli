@@ -6,6 +6,14 @@ namespace update
 // Capture the override once, then remove it before any children can inherit it.
 std::string take_environment_key();
 
+struct CdkStatus
+{
+    bool expired;
+    std::string description;
+};
+
+CdkStatus describe_cdk(long long expires, long long now);
+
 class Credentials
 {
 public:

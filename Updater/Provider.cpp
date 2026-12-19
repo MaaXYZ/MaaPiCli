@@ -96,6 +96,23 @@ UpdateError mirror_error(long status, int code)
     }
 }
 
+// Reject fractional or overflowing values instead of silently truncating codes or expiry times.
+template <typename T>
+std::optional<T> integer_field(const json::value& data, const char* field)
+{
+    if (!data.contains(field) || !data.at(field).is_number()) {
+        return { };
+    }
+    const auto text = data.at(field).to_string();
+    const auto end = text.data() + text.size();
+    T value { };
+    const auto parsed = std::from_chars(text.data(), end, value);
+    if (parsed.ec != std::errc() || parsed.ptr != end) {
+        return { };
+    }
+    return value;
+}
+
 // Only explicitly declared platform policies can be applied until PI defines the default.
 json::value mirror(const Project& p, const std::string& channel, const std::string& key, const Get& get)
 {
@@ -114,19 +131,12 @@ json::value mirror(const Project& p, const std::string& channel, const std::stri
     }
     const auto response = get(url);
     auto result = json::parse(response.body);
-    if (result && result->contains("code") && result->at("code").is_number()) {
-        const auto number = result->at("code").to_string();
-        int code = 0;
-        const auto end = number.data() + number.size();
-        const auto parsed = std::from_chars(number.data(), end, code);
-        if (parsed.ec == std::errc() && parsed.ptr == end) {
-            if (code != 0) {
-                throw mirror_error(response.status, code);
-            }
-            if (response.status >= 200 && response.status < 300 && !result->get("data", "version_name", "").empty()) {
-                return std::move(result->at("data"));
-            }
-        }
+    const auto code = result ? integer_field<int>(*result, "code") : std::nullopt;
+    if (code && *code != 0) {
+        throw mirror_error(response.status, *code);
+    }
+    if (code && response.status >= 200 && response.status < 300 && !result->get("data", "version_name", "").empty()) {
+        return std::move(result->at("data"));
     }
     throw UpdateError(Failure::Service, "Invalid MirrorChyan response (HTTP " + std::to_string(response.status) + ")", response.status);
 }
@@ -273,7 +283,11 @@ std::vector<Asset> assets(
     if (data.get("update_type", "") != "full" || data.get("url", "").empty()) {
         throw std::runtime_error("MirrorChyan did not supply a full package. Check your CDK.");
     }
-    return { { "MirrorChyan", data.get("url", ""), data.get("sha256", ""), data.get("filesize", 0LL), data.get("cdk_expired_time", 0LL) } };
+    return { { "MirrorChyan",
+               data.get("url", ""),
+               data.get("sha256", ""),
+               data.get("filesize", 0LL),
+               integer_field<long long>(data, "cdk_expired_time").value_or(0) } };
 }
 
 // Resolve only the download source, never the metadata request.

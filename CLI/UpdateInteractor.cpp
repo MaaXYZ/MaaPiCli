@@ -204,8 +204,8 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
                 index = *selected - 1;
             }
             const auto& asset = list[index];
-            if (asset.expires) {
-                std::cout << "CDK expiry (Unix time): " << asset.expires << '\n';
+            if (source == "mirrorchyan") {
+                std::cout << describe_cdk(asset.expires, std::time(nullptr)).description;
             }
             std::cout << "Downloading and checking SHA-256 from " << source << "...\n";
             file = download(asset, work / "downloads" / release.version, stop);
