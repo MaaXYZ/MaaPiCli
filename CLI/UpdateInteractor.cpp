@@ -171,12 +171,16 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
         return false;
     }
     Path file;
+    bool switched = false;
     for (;;) {
         try {
             std::string key;
             if (source == "mirrorchyan") {
                 key = credentials_.get();
-                if (key.empty() && prompt_key()) {
+                if (key.empty() && settings_.source == "mirrorchyan" && !options_.yes) {
+                    if (!prompt_key()) {
+                        return false;
+                    }
                     if (query().version != release.version) {
                         throw std::runtime_error("Release changed. Check again before installing.");
                     }
@@ -211,19 +215,18 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
             file = download(asset, work / "downloads" / release.version, stop);
             break;
         }
-        catch (const std::exception& e) {
-            if (options_.yes || cancelled) {
+        catch (const UpdateError& error) {
+            if (switched || cancelled) {
                 throw;
             }
-            std::cerr << e.what() << '\n';
-            std::string other = source == "github" ? "mirrorchyan" : "github";
-            if ((other == "github" ? !project_.github.empty() : !project_.rid.empty())
-                && confirm("Try " + other + " for the same version?")) {
-                source = other;
+            const auto alternate = fallback_source(project_, settings_.source, source, credentials_.available(), error.reason);
+            if (!alternate) {
+                throw;
             }
-            else if (!confirm("Retry download?")) {
-                return false;
-            }
+            source = *alternate;
+            switched = true;
+            std::cerr << error.what() << "\nAutomatically switching to " << (source == "github" ? "GitHub" : "MirrorChyan") << " for "
+                      << release.version << "...\n";
         }
     }
     std::cout << "Extracting and validating package...\n";

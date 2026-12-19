@@ -110,6 +110,8 @@ std::vector<Asset> assets(
     const std::string& cdk,
     const Get& get);
 std::string source_for(const Project& project, const std::string& preference, bool has_key);
+std::optional<std::string>
+    fallback_source(const Project& project, const std::string& preference, const std::string& source, bool has_key, Failure reason);
 HttpResponse get_https(const std::string& url, const Cancel& cancel);
 Path download(const Asset& asset, const Path& cache, const Cancel& cancel);
 std::string sha256(const Path& file);

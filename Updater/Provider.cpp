@@ -168,7 +168,7 @@ std::vector<Asset> github_assets(const Project& p, const std::string& target, co
     auto release = fetch(get, github(p) + "/tags/" + encode(target));
     if (release.get("tag_name", "") != target || release.get("draft", true) || !release.contains("assets")
         || !release.at("assets").is_array()) {
-        throw std::runtime_error("GitHub does not have the confirmed release");
+        throw UpdateError(Failure::Unavailable, "GitHub does not have the confirmed release");
     }
     std::vector<Asset> preferred, generic;
     for (const auto& asset : release.at("assets").as_array()) {
@@ -183,7 +183,7 @@ std::vector<Asset> github_assets(const Project& p, const std::string& target, co
             { name, asset.get("browser_download_url", ""), hash.starts_with("sha256:") ? hash.substr(7) : "", asset.get("size", 0LL) });
     }
     if (preferred.empty() && generic.empty()) {
-        throw std::runtime_error("No matching project package for this platform");
+        throw UpdateError(Failure::Unavailable, "No matching project package for this platform");
     }
     return preferred.empty() ? generic : preferred;
 }
@@ -292,10 +292,10 @@ std::vector<Asset> assets(
     }
     auto data = mirror(p, channel, cdk, get);
     if (data.get("version_name", "") != target) {
-        throw std::runtime_error("MirrorChyan release changed. Check again before installing.");
+        throw UpdateError(Failure::Unavailable, "MirrorChyan release changed. Check again before installing.");
     }
     if (data.get("update_type", "") != "full" || data.get("url", "").empty()) {
-        throw std::runtime_error("MirrorChyan did not supply a full package. Check your CDK.");
+        throw UpdateError(Failure::Unavailable, "MirrorChyan did not supply a full package. Check your CDK.");
     }
     return { { "MirrorChyan",
                data.get("url", ""),
@@ -311,6 +311,23 @@ std::string source_for(const Project& p, const std::string& preference, bool has
         return preference;
     }
     return !p.rid.empty() && p.multi.has_value() && (has_key || p.github.empty()) ? "mirrorchyan" : "github";
+}
+
+// Only source-specific failures can switch providers. Local and integrity errors never reach this path.
+std::optional<std::string>
+    fallback_source(const Project& project, const std::string& preference, const std::string& source, bool has_key, Failure reason)
+{
+    if (preference != "auto"
+        || (reason != Failure::Network && reason != Failure::Service && reason != Failure::Credential && reason != Failure::Unavailable)) {
+        return { };
+    }
+    if (source == "mirrorchyan" && !project.github.empty()) {
+        return "github";
+    }
+    if (source == "github" && has_key && !project.rid.empty() && project.multi.has_value()) {
+        return "mirrorchyan";
+    }
+    return { };
 }
 
 // Reject contradictory update modes before initializing project tasks.

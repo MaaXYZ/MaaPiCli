@@ -93,6 +93,26 @@ void test_mirror_errors()
     }
 }
 
+// Never switch a pinned source, prompt for a missing key, or bypass a cancellation.
+void test_failover()
+{
+    using namespace update;
+    Project p { "Demo", "v1.0.0", "https://github.com/example/demo", "Demo", true };
+    for (auto reason : { Failure::Network, Failure::Service, Failure::Unavailable, Failure::Credential }) {
+        require(fallback_source(p, "auto", "mirrorchyan", true, reason) == "github", "automatic fallback");
+        require(fallback_source(p, "auto", "github", true, reason) == "mirrorchyan", "authenticated alternative");
+        require(!fallback_source(p, "auto", "github", false, reason), "no implicit credential prompt");
+        require(!fallback_source(p, "github", "github", true, reason), "fixed GitHub");
+        require(!fallback_source(p, "mirrorchyan", "mirrorchyan", true, reason), "fixed MirrorChyan");
+    }
+    require(!fallback_source(p, "auto", "mirrorchyan", true, Failure::Cancelled), "download cancelled");
+    require(!fallback_source(p, "auto", "mirrorchyan", true, Failure::Configuration), "invalid configuration");
+    p.multi.reset();
+    require(!fallback_source(p, "auto", "github", true, Failure::Service), "undeclared platform policy");
+    p.github.clear();
+    require(!fallback_source(p, "auto", "mirrorchyan", true, Failure::Network), "no GitHub project");
+}
+
 // Verify discovery and asset selection without a network connection or real CDK.
 void test_providers()
 {
@@ -198,6 +218,7 @@ int main()
         test_options();
         test_providers();
         test_mirror_errors();
+        test_failover();
         return 0;
     }
     catch (const std::exception& e) {
