@@ -83,6 +83,7 @@ Settings load_settings(const Path& root);
 void save_settings(const Path& root, const Settings& settings);
 std::string utf8(const Path& path);
 Path path(const std::string& text);
+Path tree_path(const Path& root);
 std::string read_file(const Path& file);
 void write_file(const Path& file, const std::string& content);
 std::string id(const std::string& value);

@@ -26,6 +26,23 @@ Path path(const std::string& s)
     return Path(std::u8string(s.begin(), s.end()));
 }
 
+// Allow deeply nested files under a trusted root without changing stored installation paths.
+Path tree_path(const Path& root)
+{
+#ifdef _WIN32
+    const auto full = fs::absolute(root).lexically_normal().make_preferred().native();
+    if (full.starts_with(LR"(\\?\)")) {
+        return full;
+    }
+    if (full.starts_with(LR"(\\)")) {
+        return LR"(\\?\UNC\)" + full.substr(2);
+    }
+    return LR"(\\?\)" + full;
+#else
+    return root;
+#endif
+}
+
 // Read a complete metadata file before parsing it.
 std::string read_file(const Path& file)
 {

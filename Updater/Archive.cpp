@@ -75,6 +75,7 @@ Path extract(const Path& file, const Path& stage, const Cancel& cancel)
     if (status != ARCHIVE_OK) {
         throw std::runtime_error("Cannot open update archive");
     }
+    const auto output = tree_path(stage);
     std::vector<std::pair<Path, Path>> links;
     archive_entry* entry = nullptr;
     std::array<char, 65536> buffer { };
@@ -84,7 +85,7 @@ Path extract(const Path& file, const Path& stage, const Cancel& cancel)
         }
         const char* raw = archive_entry_pathname_utf8(entry);
         auto rel = relative_name(raw ? raw : archive_entry_pathname(entry));
-        const auto dest = stage / rel;
+        const auto dest = output / rel;
         const auto type = archive_entry_filetype(entry);
         if (archive_entry_hardlink(entry)) {
             throw std::runtime_error("Archive hard links are not supported");

@@ -243,7 +243,7 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
     }
     catch (...) {
         std::error_code ignored;
-        fs::remove_all(unpack, ignored);
+        fs::remove_all(tree_path(unpack), ignored);
         throw;
     }
     std::cout << "Waiting for installation. To monitor the final result run:\n\"" << utf8(work / helper) << "\" --wait " << transaction

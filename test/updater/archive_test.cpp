@@ -11,7 +11,7 @@ using namespace update;
 namespace
 {
 // Write a real archive, including a traversal fixture, without ever extracting through a shell.
-void package(const Path& file, bool zip, const std::string& name)
+void package(const Path& file, bool zip, const std::string& name, bool include_interface = false)
 {
     std::unique_ptr<archive, decltype(&archive_write_free)> writer(archive_write_new(), archive_write_free);
     auto* ar = writer.get();
@@ -30,15 +30,20 @@ void package(const Path& file, bool zip, const std::string& name)
     if (result != ARCHIVE_OK) {
         throw std::runtime_error("Cannot create fixture");
     }
-    auto* entry = archive_entry_new();
-    archive_entry_set_pathname(entry, name.c_str());
-    archive_entry_set_filetype(entry, AE_IFREG);
-    archive_entry_set_perm(entry, 0644);
-    archive_entry_set_size(entry, 2);
-    if (archive_write_header(ar, entry) != ARCHIVE_OK || archive_write_data(ar, "{}", 2) != 2) {
-        throw std::runtime_error("Fixture write failed");
+    std::vector<std::string> names { name };
+    if (include_interface) {
+        names.emplace_back("interface.json");
     }
-    archive_entry_free(entry);
+    for (const auto& item : names) {
+        std::unique_ptr<archive_entry, decltype(&archive_entry_free)> entry(archive_entry_new(), archive_entry_free);
+        archive_entry_set_pathname(entry.get(), item.c_str());
+        archive_entry_set_filetype(entry.get(), AE_IFREG);
+        archive_entry_set_perm(entry.get(), 0644);
+        archive_entry_set_size(entry.get(), 2);
+        if (archive_write_header(ar, entry.get()) != ARCHIVE_OK || archive_write_data(ar, "{}", 2) != 2) {
+            throw std::runtime_error("Fixture write failed");
+        }
+    }
     if (archive_write_close(ar) != ARCHIVE_OK) {
         throw std::runtime_error("Fixture close failed");
     }
@@ -71,6 +76,14 @@ int main()
         if (extract(file, tmp / "tar", active) != tmp / "tar/outer") {
             return 1;
         }
+        const std::string segment(90, 'a');
+        const auto deep = segment + "/" + segment + "/" + segment + "/license.txt";
+        package(file, true, deep, true);
+        auto root = extract(file, tmp / "deep", active);
+        if (read_file(tree_path(root) / path(deep).make_preferred()) != "{}") {
+            return 1;
+        }
+        fs::remove_all(tree_path(root));
         package(file, true, "../escaped");
         try {
             extract(file, tmp / "attack", active);
