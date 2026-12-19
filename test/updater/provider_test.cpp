@@ -12,6 +12,31 @@ void require(bool ok, const char* message)
     }
 }
 
+// Exercise the same argument parsing used before any network or task startup.
+void test_options()
+{
+    auto parse = [](std::vector<std::string> arguments) {
+        std::vector<char*> argv;
+        for (auto& argument : arguments) {
+            argv.push_back(argument.data());
+        }
+        return update::options(static_cast<int>(argv.size()), argv.data());
+    };
+    const auto direct = parse({ "cli", "-d" });
+    require(direct.direct && !direct.check && !direct.install, "direct task mode");
+    const auto install = parse({ "cli", "--update", "--yes", "--channel", "beta", "--source", "github" });
+    require(install.install && install.yes && install.channel == "beta" && install.source == "github", "unattended update");
+    require(parse({ "cli", "--no-update-check" }).disable, "disable the startup check");
+    for (auto flag : { "--check-update", "--update", "--yes", "--channel", "--source" }) {
+        try {
+            parse({ "cli", "-d", flag });
+            throw std::logic_error("Conflicting or incomplete update arguments accepted");
+        }
+        catch (const std::runtime_error&) {
+        }
+    }
+}
+
 // Verify discovery and asset selection without a network connection or real CDK.
 void test_providers()
 {
@@ -96,6 +121,7 @@ int main()
         require(version("v1.0.10") > version("1.0.9"), "compare numerically");
         require(version("1.0.0") > version("1.0.0-rc.2") && version("1.0.0-beta.10") > version("1.0.0-alpha.99"), "stage order");
         require(version("v1.0.0+abc") == version("1.0.0") && !version("v1/../2") && !version("2.0.0-nightly"), "version metadata");
+        test_options();
         test_providers();
         return 0;
     }
