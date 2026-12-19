@@ -29,6 +29,50 @@ void original(const Plan& p)
         throw std::runtime_error("Original installation was not restored");
     }
 }
+
+// Exercise the internal migration list without introducing an undeclared PI field.
+void check_migration(const Path& tmp)
+{
+    const auto from = tmp / "old", to = tmp / "new";
+    write_file(from / "data/account.json", "account");
+    write_file(from / "custom/sub/user.ini", "user");
+    write_file(to / "custom/sub/user.ini", "default");
+    write_file(to / "custom/new.ini", "new");
+    migrate(from, to, { "data/account.json", "custom", "missing" });
+    if (read_file(to / "data/account.json") != "account" || read_file(to / "custom/sub/user.ini") != "user"
+        || read_file(to / "custom/new.ini") != "new" || fs::exists(to / "missing")) {
+        throw std::runtime_error("User data or new defaults were lost");
+    }
+    for (const auto& rel : { "../outside", "data/../account.json", "custom/*", "interface.json", helper }) {
+        try {
+            migrate(from, to, { rel });
+        }
+        catch (const std::runtime_error&) {
+            continue;
+        }
+        throw std::runtime_error("Unexpected migration path accepted");
+    }
+    std::error_code error;
+    fs::create_directory_symlink(from / "data", to / "redirect", error);
+#ifdef _WIN32
+    if (error == std::errc::operation_not_permitted || error.value() == 1314) {
+        return; // Creating symlinks can require a privilege on Windows.
+    }
+#endif
+    if (error) {
+        throw std::system_error(error);
+    }
+    write_file(from / "redirect/account.json", "replacement");
+    try {
+        migrate(from, to, { "redirect/account.json" });
+    }
+    catch (const std::runtime_error&) {
+        if (read_file(from / "data/account.json") == "account") {
+            return;
+        }
+    }
+    throw std::runtime_error("Migration followed a directory link");
+}
 }
 
 // Simulate process loss on both sides of the directory switch.
@@ -37,6 +81,7 @@ int main()
     const auto tmp = fs::canonical(fs::temp_directory_path())
                      / ("pi-transaction-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
+        check_migration(tmp);
         for (int i = 0; i < 6; ++i) {
             Plan p { tmp / path("example 项目 " + std::to_string(i)), "Renamed", "test", "v1.0.0", "v2.0.0", std::to_string(i) };
             fixture(p);
