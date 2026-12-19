@@ -99,7 +99,12 @@ int run_process(const Path& program, const std::vector<std::string>& args, const
     STARTUPINFOW startup { };
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process { };
-    if (!CreateProcessW(program.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, cwd.c_str(), &startup, &process)) {
+    // Missing DLLs and invalid binaries must fail without a modal Windows error dialog.
+    const DWORD mode = GetThreadErrorMode();
+    SetThreadErrorMode(mode | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, nullptr);
+    const BOOL launched = CreateProcessW(program.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, cwd.c_str(), &startup, &process);
+    SetThreadErrorMode(mode, nullptr);
+    if (!launched) {
         throw std::runtime_error("Cannot launch update process");
     }
     CloseHandle(process.hThread);
@@ -169,7 +174,13 @@ void handoff(const Plan& plan)
 #else
     auto pid = getpid();
 #endif
-    run_process(program, { "--apply", std::to_string(pid), plan.transaction }, work, false);
+    try {
+        run_process(program, { "--apply", std::to_string(pid), plan.transaction }, work, false);
+    }
+    catch (...) {
+        plan.save("cancelled");
+        throw;
+    }
     auto ready = work / ("ready-" + plan.transaction);
     for (int i = 0; i < 150; ++i) {
         if (fs::exists(ready)) {
@@ -178,6 +189,7 @@ void handoff(const Plan& plan)
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
+    plan.save("cancelled");
     throw std::runtime_error("Updater did not acknowledge the transaction");
 }
 }

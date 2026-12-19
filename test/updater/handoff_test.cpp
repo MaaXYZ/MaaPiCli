@@ -33,6 +33,20 @@ int main(int argc, char** argv)
         }
         auto tmp = fs::canonical(fs::temp_directory_path())
                    / ("pi-process-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        Plan unavailable { tmp / "unavailable", self.filename(), "sample", "1.0.0", "2.0.0", "12345" };
+        write_file(unavailable.root / helper, "invalid executable");
+        fs::create_directories(unavailable.work());
+        try {
+            handoff(unavailable);
+            return 1;
+        }
+        catch (const std::runtime_error&) {
+            std::string phase;
+            read_plan(unavailable.work(), phase);
+            if (phase != "cancelled") {
+                return 1;
+            }
+        }
         for (bool broken : { false, true }) {
             Plan plan { tmp / (broken ? "invalid" : "valid"), self.filename(), "sample", "1.0.0", "2.0.0", "12345" };
             write_file(plan.root / "interface.json", R"({"name":"sample","version":"1.0.0"})");
