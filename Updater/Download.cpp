@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdlib>
 #include <curl/curl.h>
 #include <fstream>
 #include <iostream>
@@ -145,6 +146,11 @@ CURLcode request(const std::string& url, Transfer& transfer)
         throw std::runtime_error("Invalid HTTPS request");
     }
     auto* c = client.get();
+#ifdef MAAPICLI_TEST_HTTPS
+    // Only the isolated HTTPS test binary trusts its ephemeral loopback certificate.
+    curl_easy_setopt(c, CURLOPT_CAINFO, std::getenv("MAAPICLI_TEST_CA"));
+    curl_easy_setopt(c, CURLOPT_NOPROXY, "*");
+#endif
     curl_easy_setopt(c, CURLOPT_URL, url.c_str());
     if (curl_easy_setopt(c, CURLOPT_PROTOCOLS_STR, "https") != CURLE_OK
         || curl_easy_setopt(c, CURLOPT_REDIR_PROTOCOLS_STR, "https") != CURLE_OK) {
