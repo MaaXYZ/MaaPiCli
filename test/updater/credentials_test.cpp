@@ -26,11 +26,14 @@ void test_expiration()
 }
 
 // Redirect credential files to a disposable user profile in this process only.
-int main()
+int main(int argc, char** argv)
 {
+    constexpr auto variable = "MAAPICLI_MIRRORCHYAN_CDK";
+    if (argc == 2 && std::string_view(argv[1]) == "--child") {
+        return std::getenv(variable) ? 1 : 0;
+    }
     const auto unique = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const auto tmp = fs::temp_directory_path() / ("pi-credentials-" + unique);
-    constexpr auto variable = "MAAPICLI_MIRRORCHYAN_CDK";
 #ifdef _WIN32
     if (_wputenv_s(L"LOCALAPPDATA", tmp.c_str()) || _putenv_s(variable, "temporary")) {
         return 1;
@@ -55,6 +58,9 @@ int main()
         current.use_session("session-value");
         if (current.get() != "session-value" || current.source() != "Session only" || Credentials(project, { }).get() != "sample-value") {
             throw std::runtime_error("Session credential persisted or did not take priority");
+        }
+        if (run_process(executable(), { "--child" }, fs::current_path(), true) != 0) {
+            throw std::runtime_error("Child inherited a CDK");
         }
         auto other = project;
         other.rid = "Different";

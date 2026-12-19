@@ -19,6 +19,8 @@ class ProjectServer(Handler):
     def do_GET(self):
         """Record the exact source and version chosen by the real CLI."""
         server = self.server
+        scenario = server.scenario
+        status = 200
         request = urlsplit(self.path)
         params = parse_qs(request.query)
         url = f"https://127.0.0.1:{server.server_port}/asset"
@@ -34,13 +36,45 @@ class ProjectServer(Handler):
             else:
                 server.calls.append("check")
             response = dict(code=0, data=data)
+            if "cdk" in params:
+                if scenario in ("quota", "both-fail"):
+                    status = 403
+                    response = dict(code=7003, msg="https://redacted.invalid/?cdk=test-only")
+                elif scenario == "expired":
+                    data["cdk_expired_time"] = int(time.time()) - 1
+                elif scenario == "unknown":
+                    del data["cdk_expired_time"]
+                elif scenario == "missing-hash":
+                    del data["sha256"]
+                elif scenario == "mismatch":
+                    data["sha256"] = "0" * 64
+                    data["filesize"] = 3
+                elif scenario == "changed":
+                    data["version_name"] = "v3.0.0"
+            elif scenario == "discovery-failure":
+                status = 404
+                response = dict(code=8001, msg="sensitive")
+        elif request.path == "/repos/demo/project/releases/latest":
+            server.calls.append("latest")
+            response = dict(tag_name="v2.0.0", draft=False)
         elif request.path == "/repos/demo/project/releases/tags/v2.0.0":
             server.calls.append("pin")
             asset = dict(name=f"Demo-{server.platform}-v2.0.0-PiCLI{server.extension}",
                          browser_download_url=url, digest="sha256:" + server.digest, size=server.size)
             response = dict(tag_name="v2.0.0", draft=False, assets=[asset])
+            if scenario in ("both-fail", "missing-asset", "transport", "changed"):
+                response["assets"] = []
         elif request.path == "/asset":
             server.calls.append("download")
+            if scenario == "transport":
+                self.send_error(503)
+                return
+            if scenario == "mismatch":
+                self.send_response(200)
+                self.send_header("Content-Length", "3")
+                self.end_headers()
+                self.wfile.write(b"bad")
+                return
             self.send_response(200)
             self.send_header("Content-Length", str(server.size))
             self.end_headers()
@@ -52,7 +86,7 @@ class ProjectServer(Handler):
             self.send_error(404)
             return
         body = json.dumps(response).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -96,9 +130,39 @@ def check_cdk(server, executable, run):
     server.calls.clear()
 
 
-def exercise(server, folder, client, helper, runtime, broken):
+def check_failures(server, executable, run):
+    """Assert exact request counts, redaction, version pinning and terminal integrity failures."""
+    keyed = dict(run, env=dict(run["env"], MAAPICLI_MIRRORCHYAN_CDK="test-only"))
+    for scenario, command, use_key, expected, calls, hint in [
+        ("discovery-failure", "--check-update", True, 0, ["check", "latest"], b"8001"),
+        ("expired", "--check-cdk --yes", True, 1, ["authorize"], b"Expired"),
+        ("unknown", "--check-cdk --yes", True, 0, ["authorize"], b"Unknown"),
+        ("quota", "--check-cdk --yes", True, 1, ["authorize"], b"7003"),
+        ("quota", "--update --yes --source mirrorchyan", True, 1, ["check", "authorize"], b"7003"),
+        ("missing-asset", "--update --yes --source github", True, 1, ["check", "pin"], b"No matching"),
+        ("missing-asset", "--update --yes", False, 1, ["check", "pin"], b"No matching"),
+        ("missing-hash", "--update --yes", True, 1, ["check", "authorize"], b"No trustworthy"),
+        ("mismatch", "--update --yes", True, 1, ["check", "authorize", "download"], b"mismatch"),
+        ("changed", "--update --yes", True, 1, ["check", "authorize", "pin"], b"v2.0.0"),
+        ("both-fail", "--update --yes", True, 1, ["check", "authorize", "pin"], b"7003"),
+        ("transport", "--update --yes", True, 1, ["check", "authorize"] + ["download"] * 3 + ["pin"], b"switching"),
+    ]:
+        server.calls.clear()
+        server.scenario = scenario
+        result = subprocess.run([executable, *command.split()], **(keyed if use_key else run))
+        output = result.stdout + result.stderr
+        assert b"test-only" not in output and b"redacted.invalid" not in output and b"sensitive" not in output
+        assert result.returncode == expected and hint in output, (scenario, result.returncode, output[-1000:])
+        assert server.calls == calls, (scenario, server.calls)
+        assert b"CDK (hidden" not in output
+    server.calls.clear()
+    server.scenario = "normal"
+
+
+def exercise(server, folder, client, helper, runtime, broken, fallback=False):
     """Check both a successful GitHub install and rollback after an authorized mirror download."""
-    parent = folder / ("rollback" if broken else "success")
+    server.scenario = "quota" if fallback else "normal"
+    parent = folder / ("rollback" if broken else "fallback" if fallback else "success")
     root = parent / "Example 项目"
     root.mkdir(parents=True)
     entry = "Demo" + client.suffix
@@ -132,21 +196,30 @@ def exercise(server, folder, client, helper, runtime, broken):
     if os.name == "nt":
         system = os.environ["SystemRoot"]
         env["PATH"] = os.pathsep.join([str(Path(system) / "System32"), system])
-    if broken:
+    if broken or fallback:
         env["MAAPICLI_MIRRORCHYAN_CDK"] = "test-only"
     server.calls.clear()
     run = dict(cwd=parent, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
-    if not broken:
+    if not broken and not fallback:
         check_cdk(server, root / entry, run)
         subprocess.run([root / entry, "-d"], **run)
         assert not server.calls, server.calls
         assert not (root / "config/maa_pi_update.json").exists()
-    result = subprocess.run([root / entry, "--update", "--yes"], **run)
+        check_failures(server, root / entry, run)
+    if fallback:
+        options = {key: value for key, value in run.items() if key != "stdin"}
+        result = subprocess.run([root / entry, "--update"], input=b"y\n", **options)
+    else:
+        result = subprocess.run([root / entry, "--update", "--yes"], **run)
     output = result.stdout + result.stderr
     assert b"test-only" not in output
     assert (b"Remaining: 30 days" in output) == broken, output[-1000:]
     assert result.returncode == 10, (result.returncode, output[-1000:])
-    assert server.calls == ["check", "authorize" if broken else "pin", "download"], server.calls
+    if fallback:
+        assert server.calls == ["check", "authorize", "pin", "download"], server.calls
+        assert b"Automatically switching to GitHub for v2.0.0" in output
+    else:
+        assert server.calls == ["check", "authorize" if broken else "pin", "download"], server.calls
     work = next((parent / ".maapicli-update").iterdir())
     state = work / "state.json"
     token = json.loads(state.read_bytes())["transaction"]
@@ -159,6 +232,8 @@ def exercise(server, folder, client, helper, runtime, broken):
     assert (root / "config/new.ini").exists() != broken
     assert all(b"test-only" not in file.read_bytes() for file in [state, work / "update.log"])
     if not broken:
+        preferences = (root / "config/maa_pi_update.json").read_bytes()
+        assert json.loads(preferences)["download_source"] == "auto" and b"test-only" not in preferences
         assert (next((work / "backup").iterdir()) / "notes.txt").read_text() == "original"
         assert not (root / "notes.txt").exists()
         server.calls.clear()
@@ -168,5 +243,5 @@ def exercise(server, folder, client, helper, runtime, broken):
 
 if __name__ == "__main__":
     with fixture(sys.argv[1], ProjectServer) as (server, folder):
-        for broken in (False, True):
-            exercise(server, folder, *map(Path, sys.argv[2:]), broken)
+        for broken, fallback in [(False, False), (True, False), (False, True)]:
+            exercise(server, folder, *map(Path, sys.argv[2:]), broken, fallback)
