@@ -83,6 +83,16 @@ int verify_update(const update::Path& root, const std::string& transaction)
         || (config.is_first_time_use() && std::filesystem::exists(root / "config/maa_pi_config.json"))) {
         return 1;
     }
+    for (const auto& resource : config.interface_data().resource) {
+        if (resource.path.empty()) {
+            return 1;
+        }
+        for (const auto& item : resource.path) {
+            if (!std::filesystem::exists(root / MAA_NS::path(item))) {
+                return 1;
+            }
+        }
+    }
     update::write_file(work / ("verified-" + transaction), transaction);
     return 0;
 }
