@@ -11,7 +11,7 @@ using namespace update;
 namespace
 {
 // Write a real archive, including a traversal fixture, without ever extracting through a shell.
-void package(const Path& file, bool zip, const std::string& name, bool include_interface = false)
+void package(const Path& file, bool zip, const std::string& name, bool include_interface = false, const char* link = nullptr)
 {
     std::unique_ptr<archive, decltype(&archive_write_free)> writer(archive_write_new(), archive_write_free);
     auto* ar = writer.get();
@@ -34,14 +34,27 @@ void package(const Path& file, bool zip, const std::string& name, bool include_i
     if (include_interface) {
         names.emplace_back("interface.json");
     }
+    if (link) {
+        names.emplace_back("outer/bin/tool");
+    }
     for (const auto& item : names) {
         std::unique_ptr<archive_entry, decltype(&archive_entry_free)> entry(archive_entry_new(), archive_entry_free);
         archive_entry_set_pathname(entry.get(), item.c_str());
         archive_entry_set_filetype(entry.get(), AE_IFREG);
-        archive_entry_set_perm(entry.get(), 0644);
+        archive_entry_set_perm(entry.get(), item == "outer/bin/tool" ? 0755 : 0644);
         archive_entry_set_size(entry.get(), 2);
         if (archive_write_header(ar, entry.get()) != ARCHIVE_OK || archive_write_data(ar, "{}", 2) != 2) {
             throw std::runtime_error("Fixture write failed");
+        }
+    }
+    if (link) {
+        std::unique_ptr<archive_entry, decltype(&archive_entry_free)> entry(archive_entry_new(), archive_entry_free);
+        archive_entry_set_pathname(entry.get(), "outer/bin/current");
+        archive_entry_set_filetype(entry.get(), AE_IFLNK);
+        archive_entry_set_symlink(entry.get(), link);
+        archive_entry_set_size(entry.get(), 0);
+        if (archive_write_header(ar, entry.get()) != ARCHIVE_OK) {
+            throw std::runtime_error("Cannot write symbolic link");
         }
     }
     if (archive_write_close(ar) != ARCHIVE_OK) {
@@ -76,6 +89,26 @@ int main()
         if (extract(file, tmp / "tar", active) != tmp / "tar/outer") {
             return 1;
         }
+#ifndef _WIN32
+        package(file, false, "outer/interface.json", false, "../bin/tool");
+        fs::rename(extract(file, tmp / "links", active), tmp / "installed");
+        const auto executable = tmp / "installed/bin/current";
+        if (!fs::is_symlink(executable) || read_file(executable) != "{}"
+            || (fs::status(executable).permissions() & fs::perms::owner_exec) == fs::perms::none) {
+            return 1;
+        }
+        for (auto target : { "/outside", "../../../package", "missing", "../../outer/bin/tool" }) {
+            package(file, false, "outer/interface.json", false, target);
+            try {
+                extract(file, tmp / "invalid", active);
+                std::cerr << "Accepted non-portable link: " << target << '\n';
+                return 1;
+            }
+            catch (const std::runtime_error&) {
+                fs::remove_all(tmp / "invalid");
+            }
+        }
+#endif
         const std::string segment(90, 'a');
         const auto deep = segment + "/" + segment + "/" + segment + "/license.txt";
         package(file, true, deep, true);

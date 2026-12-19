@@ -139,15 +139,25 @@ Path extract(const Path& file, const Path& stage, const Cancel& cancel)
     }
     const Path root = project_root(stage);
     for (const auto& [dest, target] : links) {
+        const auto relative = dest.lexically_relative(root);
+        if (relative.empty() || *relative.begin() == "..") {
+            throw std::runtime_error("Archive link outside the project");
+        }
         if (fs::exists(fs::symlink_status(dest))) {
             throw std::runtime_error("Duplicate link");
         }
         fs::create_symlink(target, dest);
     }
+    const auto canonical_root = fs::canonical(root);
     for (const auto& [dest, target] : links) {
-        auto rel = fs::canonical(dest).lexically_relative(fs::canonical(root));
-        if (rel.empty() || *rel.begin() == ".." || dest.lexically_relative(root).begin()->string() == "..") {
-            throw std::runtime_error("Archive link escapes the project");
+        // A link that leaves and re-enters the wrapper breaks when we rename the project.
+        auto resolved = dest.parent_path();
+        for (const auto& component : target) {
+            resolved = fs::canonical(resolved / component);
+            const auto relative = resolved.lexically_relative(canonical_root);
+            if (relative.empty() || *relative.begin() == "..") {
+                throw std::runtime_error("Archive link escapes the project");
+            }
         }
     }
     return root;
