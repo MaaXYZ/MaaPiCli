@@ -37,6 +37,13 @@ void test_providers()
     });
     require(fallback.source == "github" && !fallback.warning.empty(), "fallback after API failure");
     require(source_for(project, "auto", false) == "github" && source_for(project, "auto", true) == "mirrorchyan", "download preference");
+    auto incomplete = project;
+    incomplete.multi.reset();
+    auto result = check(incomplete, "stable", [](const std::string& url) -> std::string {
+        require(url.starts_with("https://api.github.com/"), "do not guess a missing platform policy");
+        return R"({"tag_name":"v2.0.0"})";
+    });
+    require(!result.warning.empty() && source_for(incomplete, "auto", true) == "github", "skip an unusable mirror even with a CDK");
     auto full = assets(project, "stable", "v2.0.0", "mirrorchyan", "abc+123", [](const std::string& url) -> std::string {
         require(url.ends_with("&cdk=abc%2B123"), "key encoding");
         return R"({"code":0,"data":{"version_name":"v2.0.0","update_type":"full","url":"https://example.org/file","filesize":123}})";

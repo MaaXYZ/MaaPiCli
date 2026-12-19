@@ -230,7 +230,7 @@ std::string source_for(const Project& p, const std::string& preference, bool has
     if (preference != "auto") {
         return preference;
     }
-    return !p.rid.empty() && (has_key || p.github.empty()) ? "mirrorchyan" : "github";
+    return !p.rid.empty() && p.multi.has_value() && (has_key || p.github.empty()) ? "mirrorchyan" : "github";
 }
 
 // Reject contradictory update modes before initializing project tasks.
