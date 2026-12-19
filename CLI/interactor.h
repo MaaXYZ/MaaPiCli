@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "ProjectInterface/Configurator.h"
 #include "ProjectInterface/Runner.h"
 
@@ -12,6 +14,13 @@ public:
     void print_config();
     bool interact();
     bool run();
+
+    // The executable supplies the optional update UI. Core has no HTTP dependencies.
+    using UpdateAction = std::function<bool(bool automatic)>;
+
+    void set_update_action(UpdateAction action) { update_action_ = std::move(action); }
+
+    const auto& project() const { return config_.interface_data(); }
 
 private:
     enum class ActionStatus
@@ -130,4 +139,5 @@ private:
     std::filesystem::path user_path_;
     MAA_PROJECT_INTERFACE_NS::RunCancellation* cancellation_;
     bool input_aborted_ = false;
+    UpdateAction update_action_;
 };

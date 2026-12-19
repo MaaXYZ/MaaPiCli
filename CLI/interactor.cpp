@@ -250,6 +250,9 @@ bool Interactor::interact()
     }
 
     while (true) {
+        if (update_action_ && update_action_(true)) {
+            return true;
+        }
         print_config();
         const auto status = interact_once();
         if (status == ActionStatus::Failed) {
@@ -704,20 +707,27 @@ Interactor::ActionStatus Interactor::interact_once()
     std::cout << "\t7. Run tasks\n";
     if (has_presets) {
         std::cout << "\t8. Apply preset\n";
-        std::cout << "\t9. Exit\n";
     }
-    else {
-        std::cout << "\t8. Exit\n";
+    const int next = has_presets ? 9 : 8;
+    if (update_action_) {
+        std::cout << "\t" << next << ". Update management\n";
     }
+    const int max_action = next + (update_action_ ? 1 : 0);
+    std::cout << "\t" << max_action << ". Exit\n";
     std::cout << "\n";
 
-    int max_action = has_presets ? 9 : 8;
     auto selected_action = input(max_action);
     if (!selected_action) {
         input_aborted_ = true;
         return ActionStatus::Aborted;
     }
     const int action = *selected_action;
+    if (action == max_action) {
+        return ActionStatus::Exit;
+    }
+    if (update_action_ && action == next) {
+        return update_action_(false) ? ActionStatus::Exit : ActionStatus::Incomplete;
+    }
 
     switch (action) {
     case 1:
@@ -747,17 +757,7 @@ Interactor::ActionStatus Interactor::interact_once()
         return completed ? ActionStatus::Complete : ActionStatus::Incomplete;
     }
     case 8:
-        if (has_presets) {
-            return action_status(apply_preset());
-        }
-        else {
-            return ActionStatus::Exit;
-        }
-    case 9:
-        if (has_presets) {
-            return ActionStatus::Exit;
-        }
-        break;
+        return action_status(apply_preset());
     default:
         LogError << "Invalid action" << VAR(action);
         return ActionStatus::Incomplete;
