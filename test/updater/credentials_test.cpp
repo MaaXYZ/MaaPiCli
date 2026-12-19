@@ -29,19 +29,37 @@ int main()
         if (std::getenv(variable) || current.get() != "temporary" || saved.get() != "sample-value") {
             throw std::runtime_error("Credential priority or environment cleanup failed");
         }
+        if (current.source() != "Environment variable" || saved.source() != "Saved securely") {
+            throw std::runtime_error("Credential source not reported");
+        }
+        current.use_session("session-value");
+        if (current.get() != "session-value" || current.source() != "Session only" || Credentials(project, { }).get() != "sample-value") {
+            throw std::runtime_error("Session credential persisted or did not take priority");
+        }
         auto other = project;
         other.rid = "Different";
         if (Credentials(other, { }).available()) {
             throw std::runtime_error("Credential shared between resources");
         }
         for (const auto& item : fs::directory_iterator(tmp / "MaaPiCli/credentials")) {
-            if (read_file(item.path()).find("sample-value") != std::string::npos) {
+            const auto content = read_file(item.path());
+            if (content.find("sample-value") != std::string::npos || content.find("session-value") != std::string::npos) {
                 throw std::runtime_error("Credential written in plaintext");
             }
         }
         current.clear();
-        if (current.available() || saved.available() || !saved.get().empty()) {
+        if (current.source() != "Not configured" || current.available() || saved.available() || !saved.get().empty()) {
             throw std::runtime_error("Credential was not cleared");
+        }
+        {
+            Credentials transient(project, { });
+            transient.use_session("only-in-memory");
+            if (!transient.available() || transient.get() != "only-in-memory") {
+                throw std::runtime_error("Session-only key unavailable");
+            }
+        }
+        if (Credentials(project, { }).available()) {
+            throw std::runtime_error("Session-only key survived restart");
         }
         fs::remove_all(tmp);
         return 0;

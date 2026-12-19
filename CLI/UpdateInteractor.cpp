@@ -124,13 +124,23 @@ bool UpdateInteractor::prompt_key()
     if (project_.rid.empty() || options_.yes) {
         return false;
     }
-    std::cout << "MirrorChyan CDK (hidden, saved encrypted): " << std::flush;
+    std::cout << "\nConfigure MirrorChyan CDK\n1. Use for this session only\n2. Save securely\n3. Cancel\n";
+    auto choice = input(3);
+    if (!choice || *choice == 3) {
+        return false;
+    }
+    std::cout << "MirrorChyan CDK (hidden): " << std::flush;
     auto key = read_hidden_line();
     std::cout << '\n';
     if (!key || key->empty()) {
         return false;
     }
-    credentials_.store(*key);
+    if (*choice == 1) {
+        credentials_.use_session(std::move(*key));
+    }
+    else {
+        credentials_.store(*key);
+    }
     return true;
 }
 
@@ -167,6 +177,9 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
             if (source == "mirrorchyan") {
                 key = credentials_.get();
                 if (key.empty() && prompt_key()) {
+                    if (query().version != release.version) {
+                        throw std::runtime_error("Release changed. Check again before installing.");
+                    }
                     key = credentials_.get();
                 }
             }
@@ -253,7 +266,7 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
 }
 
 // Skip only automatic prompts. Explicit checks always show the current release.
-bool UpdateInteractor::present(const Release& release, bool automatic)
+bool UpdateInteractor::present(const Release& release, bool automatic, bool check_only)
 {
     remember_check();
     if (!release.warning.empty()) {
@@ -281,7 +294,7 @@ bool UpdateInteractor::present(const Release& release, bool automatic)
         return false;
     }
     std::cout << "Release notes:\n" << MaaPiCliTerminal::sanitize(release.notes, true) << '\n';
-    if (options_.check) {
+    if (options_.check || check_only) {
         return false;
     }
     if (automatic) {
@@ -308,7 +321,7 @@ bool UpdateInteractor::menu()
     for (;;) {
         std::cout << "\n### Update management ###\nChannel: " << settings_.channel << "\nDownload source: " << settings_.source
                   << "\nCheck on startup: " << (settings_.startup ? "Enabled" : "Disabled")
-                  << "\nMirrorChyan CDK: " << (credentials_.available() ? "Configured" : "Not configured")
+                  << "\nMirrorChyan CDK: " << credentials_.source()
                   << "\n1. Check for updates\n2. Change channel\n3. Change download source\n4. Configure MirrorChyan CDK"
                      "\n5. Clear MirrorChyan CDK\n6. Toggle startup check\n7. Open backup directory\n8. Back\n";
         auto action = input(8);
@@ -339,8 +352,8 @@ bool UpdateInteractor::menu()
             settings_.source = *choice == 1 ? "auto" : *choice == 2 ? "github" : "mirrorchyan";
         }
         if (*action == 4) {
-            if (!prompt_key()) {
-                std::cout << "CDK not saved.\n";
+            if (prompt_key()) {
+                present(query(), false, true);
             }
         }
         if (*action == 5) {

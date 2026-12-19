@@ -54,12 +54,33 @@ Credentials::Credentials(const Project& project, std::string override_key)
 // Checking versions should never unlock the keychain.
 bool Credentials::available() const
 {
-    return !override_.empty() || (!file_.empty() && fs::is_regular_file(file_));
+    return !session_.empty() || !override_.empty() || (!file_.empty() && fs::is_regular_file(file_));
+}
+
+// Describe the effective source without decrypting anything.
+std::string_view Credentials::source() const
+{
+    if (!session_.empty()) {
+        return "Session only";
+    }
+    if (!override_.empty()) {
+        return "Environment variable";
+    }
+    return available() ? "Saved securely" : "Not configured";
+}
+
+// A session key shadows the environment and the persistent store for this process only.
+void Credentials::use_session(std::string value)
+{
+    session_ = std::move(value);
 }
 
 // Do not silently accept a plaintext legacy password in updater settings.
 std::string Credentials::get() const
 {
+    if (!session_.empty()) {
+        return session_;
+    }
     if (!override_.empty()) {
         return override_;
     }
@@ -84,11 +105,13 @@ void Credentials::store(const std::string& value)
         throw std::runtime_error("CDK encryption failed");
     }
     write_file(file_, encrypted);
+    session_.clear();
 }
 
 // Delete both the keychain entry and any local encrypted reference.
 void Credentials::clear()
 {
+    session_.clear();
     override_.clear();
     if (!SecretStore::erase(context_)) {
         throw std::runtime_error("Cannot remove CDK from keychain");

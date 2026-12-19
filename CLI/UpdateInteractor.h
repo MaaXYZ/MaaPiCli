@@ -16,7 +16,7 @@ public:
 
 private:
     Release query() const;
-    bool present(const Release& release, bool automatic);
+    bool present(const Release& release, bool automatic, bool check_only = false);
     bool menu();
     bool prepare(const Release& release, std::string source);
     bool prompt_key();
