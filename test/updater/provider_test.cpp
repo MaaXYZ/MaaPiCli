@@ -37,6 +37,48 @@ void test_options()
     }
 }
 
+// Keep API errors distinguishable even when the HTTP layer reports a failure.
+void test_mirror_errors()
+{
+    using namespace update;
+    const Project project { "Demo", "v1.0.0", "", "Demo", false };
+    for (const auto& [code, hint] : std::vector<std::pair<int, std::string>> { { -2, "Internal" },
+                                                                               { 1, "Unknown" },
+                                                                               { 1001, "parameters" },
+                                                                               { 7001, "expired" },
+                                                                               { 7002, "Invalid CDK" },
+                                                                               { 7003, "quota" },
+                                                                               { 7004, "cover" },
+                                                                               { 7005, "banned" },
+                                                                               { 8001, "No release" },
+                                                                               { 8002, "operating system" },
+                                                                               { 8003, "architecture" },
+                                                                               { 8004, "channel" },
+                                                                               { 8009, "Test CDK" },
+                                                                               { 9999, "Unrecognized" } }) {
+        try {
+            assets(project, "stable", "v2.0.0", "mirrorchyan", "secret", [&](const auto&) {
+                return HttpResponse { 403, R"({"msg":"https://example.org/?cdk=secret","code":)" + std::to_string(code) + "}" };
+            });
+            throw std::logic_error("Accepted service error");
+        }
+        catch (const UpdateError& e) {
+            const std::string message = e.what();
+            require(e.code == code && e.status == 403 && message.find(hint) != std::string::npos, "error details");
+            require(message.find("secret") == std::string::npos && message.find("https") == std::string::npos, "redacted errors");
+        }
+    }
+    for (auto body : { "not JSON", R"({"data":{"version_name":"v2.0.0"}})", R"({"code":0,"data":{"version_name":"v2.0.0"}})" }) {
+        try {
+            check(project, "stable", [&](const auto&) { return HttpResponse { 503, body }; });
+            throw std::logic_error("Accepted invalid HTTP response");
+        }
+        catch (const UpdateError& e) {
+            require(e.status == 503 && !e.code, "malformed response");
+        }
+    }
+}
+
 // Verify discovery and asset selection without a network connection or real CDK.
 void test_providers()
 {
@@ -130,6 +172,7 @@ int main()
         require(version("v1.0.0+abc") == version("1.0.0") && !version("v1/../2") && !version("2.0.0-nightly"), "version metadata");
         test_options();
         test_providers();
+        test_mirror_errors();
         return 0;
     }
     catch (const std::exception& e) {

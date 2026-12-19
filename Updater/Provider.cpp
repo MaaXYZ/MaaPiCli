@@ -59,6 +59,43 @@ json::value fetch(const Get& get, const std::string& url)
     return std::move(*data);
 }
 
+// Map published service codes locally. The server message may contain the CDK or a signed URL.
+UpdateError mirror_error(long status, int code)
+{
+    const auto prefix = "MirrorChyan error (" + std::to_string(code) + "): ";
+    auto error = [&](Failure reason, const char* hint) {
+        return UpdateError(reason, prefix + hint, status, code);
+    };
+    switch (code) {
+    case 1:
+        return error(Failure::Service, "Unknown service error.");
+    case 1001:
+        return error(Failure::Configuration, "Invalid request parameters.");
+    case 7001:
+        return error(Failure::Credential, "CDK expired.");
+    case 7002:
+        return error(Failure::Credential, "Invalid CDK.");
+    case 7003:
+        return error(Failure::Credential, "Daily download quota exceeded.");
+    case 7004:
+        return error(Failure::Credential, "CDK does not cover this resource.");
+    case 7005:
+        return error(Failure::Credential, "CDK banned.");
+    case 8001:
+        return error(Failure::Unavailable, "No release for this platform or channel.");
+    case 8002:
+        return error(Failure::Configuration, "Invalid operating system.");
+    case 8003:
+        return error(Failure::Configuration, "Invalid architecture.");
+    case 8004:
+        return error(Failure::Configuration, "Invalid channel.");
+    case 8009:
+        return error(Failure::Credential, "Test CDK cannot download packages.");
+    default:
+        return error(Failure::Service, code < 0 ? "Internal service error." : "Unrecognized error.");
+    }
+}
+
 // Only explicitly declared platform policies can be applied until PI defines the default.
 json::value mirror(const Project& p, const std::string& channel, const std::string& key, const Get& get)
 {
@@ -75,12 +112,23 @@ json::value mirror(const Project& p, const std::string& channel, const std::stri
     if (!key.empty()) {
         url += "&cdk=" + encode(key);
     }
-    auto result = fetch(get, url);
-    const int code = result.get("code", -1);
-    if (code != 0 || result.get("data", "version_name", "").empty()) {
-        throw std::runtime_error("MirrorChyan request failed (code " + std::to_string(code) + "). Check RID, platform or CDK.");
+    const auto response = get(url);
+    auto result = json::parse(response.body);
+    if (result && result->contains("code") && result->at("code").is_number()) {
+        const auto number = result->at("code").to_string();
+        int code = 0;
+        const auto end = number.data() + number.size();
+        const auto parsed = std::from_chars(number.data(), end, code);
+        if (parsed.ec == std::errc() && parsed.ptr == end) {
+            if (code != 0) {
+                throw mirror_error(response.status, code);
+            }
+            if (response.status >= 200 && response.status < 300 && !result->get("data", "version_name", "").empty()) {
+                return std::move(result->at("data"));
+            }
+        }
     }
-    return result.at("data");
+    throw UpdateError(Failure::Service, "Invalid MirrorChyan response (HTTP " + std::to_string(response.status) + ")", response.status);
 }
 
 // Restrict GitHub API requests to the project repository declared by PI.
