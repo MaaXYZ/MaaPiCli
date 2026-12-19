@@ -72,7 +72,11 @@ int main(int argc, char** argv)
                    / ("pi-process-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         Plan unavailable { tmp / "unavailable", self.filename(), "sample", "1.0.0", "2.0.0", "12345" };
         write_file(unavailable.root / helper, "invalid executable");
+#ifndef _WIN32
+        fs::permissions(unavailable.root / helper, fs::perms::owner_exec, fs::perm_options::add);
+#endif
         fs::create_directories(unavailable.work());
+        const auto started = std::chrono::steady_clock::now();
         try {
             handoff(unavailable);
             return 1;
@@ -80,7 +84,7 @@ int main(int argc, char** argv)
         catch (const std::runtime_error&) {
             std::string phase;
             read_plan(unavailable.work(), phase);
-            if (phase != "cancelled") {
+            if (phase != "cancelled" || std::chrono::steady_clock::now() - started > std::chrono::seconds(5)) {
                 return 1;
             }
         }

@@ -128,15 +128,44 @@ int run_process(const Path& program, const std::vector<std::string>& args, const
         argv.push_back(const_cast<char*>(arg.c_str()));
     }
     argv.push_back(nullptr);
+    // Successful exec closes the writer. Report startup errors before waiting for a readiness file.
+    int started[2];
+    if (pipe(started) != 0) {
+        throw std::runtime_error("Cannot monitor update process");
+    }
+    if (fcntl(started[1], F_SETFD, FD_CLOEXEC) < 0) {
+        close(started[0]);
+        close(started[1]);
+        throw std::runtime_error("Cannot monitor update process");
+    }
     auto pid = fork();
     if (pid < 0) {
+        close(started[0]);
+        close(started[1]);
         throw std::runtime_error("Cannot fork updater");
     }
     if (pid == 0) {
+        close(started[0]);
         if (chdir(cwd.c_str()) == 0) {
             execv(program.c_str(), argv.data());
         }
+        while (write(started[1], "!", 1) < 0 && errno == EINTR) {
+        }
         _exit(127);
+    }
+    close(started[1]);
+    char error;
+    ssize_t count;
+    do {
+        count = read(started[0], &error, 1);
+    } while (count < 0 && errno == EINTR);
+    close(started[0]);
+    if (count != 0) {
+        if (count > 0) {
+            while (waitpid(pid, nullptr, 0) < 0 && errno == EINTR) {
+            }
+        }
+        throw std::runtime_error("Cannot launch update process");
     }
     if (!wait) {
         return 0;
