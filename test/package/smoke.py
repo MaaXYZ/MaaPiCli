@@ -62,6 +62,9 @@ def main():
     parser.add_argument("--arch", choices=("x86_64", "aarch64"))
     args = parser.parse_args()
     package = args.package.resolve()
+    helper = "MaaPiCliUpdater.exe" if sys.platform == "win32" else "MaaPiCliUpdater"
+    if not (package / "bin" / helper).is_file():
+        raise RuntimeError("Missing project update helper")
     runtime_libraries(package / "bin")
     if args.check_only:
         return
@@ -110,6 +113,15 @@ def main():
         )
 
         executable = "MaaPiCli.exe" if sys.platform == "win32" else "MaaPiCli"
+        # The external helper must start without any MaaFramework libraries.
+        isolated_helper = Path(directory) / helper
+        shutil.copy2(binary_dir / helper, isolated_helper)
+        usage = subprocess.run(
+            [str(isolated_helper)], cwd=directory, env=environment,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15,
+        )
+        if usage.returncode != 2 or b"--recover" not in usage.stdout:
+            raise RuntimeError("Updater requires unbundled runtime dependencies")
         result = subprocess.run(
             [str(binary_dir / executable)],
             cwd=directory,
