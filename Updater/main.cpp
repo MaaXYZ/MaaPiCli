@@ -6,8 +6,6 @@
 #define NOMINMAX
 #include <windows.h>
 #else
-#include <cerrno>
-#include <signal.h>
 #include <unistd.h>
 #endif
 
@@ -21,6 +19,10 @@ void await_exit(const update::Plan& plan, unsigned long pid)
     if (!parent) {
         throw std::runtime_error("Cannot monitor original CLI");
     }
+#else
+    if (getppid() != static_cast<pid_t>(pid)) {
+        throw std::runtime_error("Update must be launched by the original CLI");
+    }
 #endif
     update::write_file(plan.work() / ("ready-" + plan.transaction), "ready");
 #ifdef _WIN32
@@ -31,7 +33,8 @@ void await_exit(const update::Plan& plan, unsigned long pid)
     }
 #else
     for (int i = 0; i < 600; ++i) {
-        if (kill(static_cast<pid_t>(pid), 0) == -1 && errno == ESRCH) {
+        // The child is reparented on exit, even if a pipeline has not reaped the old CLI yet.
+        if (getppid() != static_cast<pid_t>(pid)) {
             return;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));

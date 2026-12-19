@@ -3,8 +3,45 @@
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
+#ifdef __linux__
+#include <sys/wait.h>
+#include <thread>
+#include <unistd.h>
+#endif
 
 using namespace update;
+
+// Simulate a caller that waits for inherited output pipes to close before reaping the CLI.
+bool prepare(const Plan& plan, const Path& cwd)
+{
+    auto entry = plan.root / plan.entry;
+#ifdef __linux__
+    const auto pid = fork();
+    if (pid < 0) {
+        return false;
+    }
+    if (pid == 0) {
+        execl(entry.c_str(), entry.c_str(), "--prepare", nullptr);
+        _exit(127);
+    }
+    siginfo_t status { };
+    if (waitid(P_PID, pid, &status, WEXITED | WNOWAIT) != 0) {
+        return false;
+    }
+    std::string phase;
+    for (int i = 0; i < 100 && status.si_status == 0; ++i) {
+        read_plan(plan.work(), phase);
+        if (phase == "completed" || phase == "rolled_back") {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    waitpid(pid, nullptr, 0);
+    return phase == "completed" || phase == "rolled_back";
+#else
+    return run_process(entry, { "--prepare" }, cwd, true) == 0;
+#endif
+}
 
 // Run a real helper against a disposable renamed CLI, from handoff through verification.
 int main(int argc, char** argv)
@@ -58,7 +95,7 @@ int main(int argc, char** argv)
                 fs::copy_file(self, dir / self.filename());
                 fs::copy_file(fs::absolute(argv[1]), dir / helper);
             }
-            if (run_process(plan.root / plan.entry, { "--prepare" }, tmp, true) != 0) {
+            if (!prepare(plan, tmp)) {
                 return 1;
             }
             auto result = run_process(plan.work() / helper, { "--wait", plan.transaction }, tmp, true, true);
