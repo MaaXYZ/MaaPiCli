@@ -77,4 +77,11 @@ if(MaaPiCli_BUILD_TESTS)
                  "${MAAPICLI_OPENSSL}" $<TARGET_FILE:update_https_test>)
         set_tests_properties(update_https PROPERTIES TIMEOUT 45)
     endif()
+
+    if(LINUX AND TARGET MaaFramework::MaaUtils)
+        # Standalone test clients also need the MaaDeps runtime when copied to a temporary directory.
+        get_property(updater_tests DIRECTORY PROPERTY TESTS)
+        set_property(TEST ${updater_tests} APPEND PROPERTY ENVIRONMENT_MODIFICATION
+            "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:MaaFramework::MaaUtils>")
+    endif()
 endif()
