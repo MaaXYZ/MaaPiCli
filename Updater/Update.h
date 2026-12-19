@@ -84,11 +84,25 @@ std::string read_file(const Path& file);
 void write_file(const Path& file, const std::string& content);
 std::string id(const std::string& value);
 Path work_dir(const Path& root);
+Path executable();
 #ifdef _WIN32
 inline constexpr auto helper = "MaaPiCliUpdater.exe";
 #else
 inline constexpr auto helper = "MaaPiCliUpdater";
 #endif
+
+// Hold a cross-process lease while accessing the installation or its update transaction.
+class Lock
+{
+public:
+    Lock(const Path& file, bool exclusive, bool create = true);
+    ~Lock();
+    Lock(const Lock&) = delete;
+    Lock& operator=(const Lock&) = delete;
+
+private:
+    std::intptr_t handle_ = -1;
+};
 
 struct Plan
 {
@@ -112,4 +126,6 @@ void migrate(const Path& from, const Path& to, const std::vector<Path>& files = 
 void install(const Plan& plan, const Verify& verify);
 void recover(const Path& work);
 Plan read_plan(const Path& work, std::string& phase);
+int run_process(const Path& program, const std::vector<std::string>& args, const Path& cwd, bool wait, bool timeout = false);
+void handoff(const Plan& plan);
 }
