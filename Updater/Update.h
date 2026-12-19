@@ -23,6 +23,15 @@ struct Project
     std::optional<bool> multi;
 };
 
+struct Settings
+{
+    bool startup = true;
+    std::string channel = "stable";
+    std::string source = "auto";
+    long long checked = 0;
+    std::string skipped;
+};
+
 struct Release
 {
     std::string version;
@@ -63,4 +72,12 @@ std::vector<Asset> assets(
     const std::string& cdk,
     const Get& get);
 std::string source_for(const Project& project, const std::string& preference, bool has_key);
+Settings load_settings(const Path& root);
+void save_settings(const Path& root, const Settings& settings);
+std::string utf8(const Path& path);
+Path path(const std::string& text);
+std::string read_file(const Path& file);
+void write_file(const Path& file, const std::string& content);
+std::string id(const std::string& value);
+Path work_dir(const Path& root);
 }
