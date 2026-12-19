@@ -1,5 +1,6 @@
 """Run a private TLS fixture. No credentials, system trust changes or external requests."""
 
+from contextlib import contextmanager
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -57,9 +58,9 @@ class Handler(BaseHTTPRequestHandler):
         """Never echo request query strings."""
 
 
-def main():
-    """Generate an ephemeral certificate and exercise the test-only trust store."""
-    openssl, client = sys.argv[1:]
+@contextmanager
+def fixture(openssl, handler):
+    """Run an isolated HTTPS server with a temporary loopback certificate."""
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         (root / "test.cnf").write_text(
@@ -74,18 +75,25 @@ def main():
         )
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(root / "test.pem", root / "key.pem")
-        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             server.socket = context.wrap_socket(server.socket, server_side=True)
             server.calls = []
             Thread(target=server.serve_forever, daemon=True).start()
             try:
-                subprocess.run(
-                    [client, f"https://127.0.0.1:{server.server_port}"], check=True, cwd=root,
-                    env={**os.environ, "MAAPICLI_TEST_CA": str(root / "test.pem")}, timeout=30,
-                )
-                assert server.calls == ["check", "authorize", "resume", "full", "redirect"], server.calls
+                yield server, root
             finally:
                 server.shutdown()
+
+
+def main():
+    """Exercise the test-only trust store and transfer retry path."""
+    openssl, client = sys.argv[1:]
+    with fixture(openssl, Handler) as (server, root):
+        subprocess.run(
+            [client, f"https://127.0.0.1:{server.server_port}"], check=True, cwd=root,
+            env={**os.environ, "MAAPICLI_TEST_CA": str(root / "test.pem")}, timeout=30,
+        )
+        assert server.calls == ["check", "authorize", "resume", "full", "redirect"], server.calls
 
 
 if __name__ == "__main__":

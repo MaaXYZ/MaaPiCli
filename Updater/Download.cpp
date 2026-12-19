@@ -152,8 +152,12 @@ CURLcode request(const std::string& url, Transfer& transfer)
     // Only the isolated HTTPS test binary trusts its ephemeral loopback certificate.
     curl_easy_setopt(c, CURLOPT_CAINFO, std::getenv("MAAPICLI_TEST_CA"));
     curl_easy_setopt(c, CURLOPT_NOPROXY, "*");
-#endif
+    const auto* port = std::getenv("MAAPICLI_TEST_PORT");
+    const auto local = port ? std::string("https://127.0.0.1:") + port + url.substr(url.find('/', 8)) : url;
+    curl_easy_setopt(c, CURLOPT_URL, local.c_str());
+#else
     curl_easy_setopt(c, CURLOPT_URL, url.c_str());
+#endif
     if (curl_easy_setopt(c, CURLOPT_PROTOCOLS_STR, "https") != CURLE_OK
         || curl_easy_setopt(c, CURLOPT_REDIR_PROTOCOLS_STR, "https") != CURLE_OK) {
         throw std::runtime_error("HTTPS restrictions unavailable");
