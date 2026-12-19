@@ -1,10 +1,13 @@
 #pragma once
 
 #include <atomic>
+#include <compare>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace update

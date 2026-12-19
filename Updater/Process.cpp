@@ -6,7 +6,9 @@
 #define NOMINMAX
 #include <windows.h>
 #else
+#include <cerrno>
 #include <fcntl.h>
+#include <signal.h>
 #include <sys/file.h>
 #include <sys/wait.h>
 #include <unistd.h>

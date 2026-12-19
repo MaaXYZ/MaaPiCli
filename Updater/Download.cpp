@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <curl/curl.h>
@@ -11,8 +12,9 @@
 #include <stdexcept>
 #include <thread>
 #ifdef _WIN32
-#include <bcrypt.h>
 #include <windows.h>
+
+#include <bcrypt.h>
 #elif defined(__APPLE__)
 #include <CommonCrypto/CommonDigest.h>
 #else

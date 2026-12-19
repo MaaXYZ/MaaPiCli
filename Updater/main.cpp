@@ -6,6 +6,7 @@
 #define NOMINMAX
 #include <windows.h>
 #else
+#include <cerrno>
 #include <signal.h>
 #include <unistd.h>
 #endif
