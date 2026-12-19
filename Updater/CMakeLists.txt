@@ -34,6 +34,14 @@ target_link_libraries(MaaPiCliUpdater PRIVATE MaaPiCliUpdateLocal)
 install(TARGETS MaaPiCliUpdater RUNTIME DESTINATION bin)
 
 if(MaaPiCli_BUILD_TESTS)
+    if(TARGET MaaPiCli::Core)
+        add_executable(update_credentials_test "../test/updater/credentials_test.cpp" Credentials.cpp)
+        target_link_libraries(update_credentials_test PRIVATE MaaPiCliUpdateLocal MaaPiCli::Core)
+        add_test(NAME update_credentials COMMAND update_credentials_test)
+        set_tests_properties(update_credentials PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:MaaFramework::MaaUtils>")
+    endif()
+
     foreach(name IN ITEMS provider storage archive installer handoff)
         add_executable(update_${name}_test "../test/updater/${name}_test.cpp")
         target_link_libraries(update_${name}_test PRIVATE MaaPiCliUpdateLocal)
