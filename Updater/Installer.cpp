@@ -87,7 +87,7 @@ void migrate(const Path& from, const Path& to, const std::vector<Path>& files)
             || rel.has_extension() && rel.extension() == ".exe") {
             throw std::runtime_error("Invalid migration path");
         }
-        Path old = from, dest = to;
+        Path old = tree_path(from), dest = tree_path(to);
         for (const auto& part : rel) {
             if (part.empty() || part == "." || part == ".." || utf8(part).find_first_of("*?:\\") != std::string::npos) {
                 throw std::runtime_error("Invalid migration path");

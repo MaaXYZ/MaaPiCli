@@ -45,8 +45,14 @@ int main()
                 return 1;
             }
             if (i == 0) {
+                const std::string folder(90, 'd');
+                const auto deep = Path("config") / folder / folder / folder / "user.ini";
+                write_file(tree_path(p.root) / deep, "user settings");
                 install(p, [](const auto&) { return true; });
                 recover(p.work());
+                if (read_file(tree_path(p.root) / deep) != "user settings" || read_file(tree_path(p.backup()) / deep) != "user settings") {
+                    return 1;
+                }
                 if (read_file(p.root / "config/user") != "user" || read_file(p.root / "config/new") != "new"
                     || read_file(p.root / "debug/log") != "log" || fs::exists(p.root / "obsolete")
                     || !fs::exists(p.backup() / "obsolete")) {
@@ -86,7 +92,7 @@ int main()
                 original(p);
             }
         }
-        fs::remove_all(tmp);
+        fs::remove_all(tree_path(tmp));
         return 0;
     }
     catch (const std::exception& e) {

@@ -224,7 +224,7 @@ bool UpdateInteractor::prepare(const Release& release, std::string source)
             if (!fs::is_directory(root_ / dir)) {
                 continue;
             }
-            for (const auto& item : fs::recursive_directory_iterator(root_ / dir)) {
+            for (const auto& item : fs::recursive_directory_iterator(tree_path(root_) / dir)) {
                 if (item.is_regular_file()) {
                     required += item.file_size();
                 }
