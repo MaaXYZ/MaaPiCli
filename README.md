@@ -26,15 +26,32 @@ Windows 下使用 `MaaPiCli.exe`。程序以 MaaFramework 运行库所在目录�
 
 ```bash
 ./MaaPiCli --check-update
+./MaaPiCli --check-cdk
 ./MaaPiCli --update
 ./MaaPiCli --update --channel beta --source github
 ./MaaPiCli --update --yes
 ./MaaPiCli --no-update-check
 ```
 
-项目声明 MirrorChyan RID 和多平台标记时，优先免 CDK 查询版本，失败才回退 GitHub。下载源 `auto` 在已配置 CDK 时优先使用镜像，否则使用 GitHub。也可指定 `github` 或 `mirrorchyan`。频道可选 `stable`（默认）、`beta` 和 `alpha`。命令行选项只影响本次执行，更新命令与 `-d` 互斥。
+项目声明 MirrorChyan RID 和多平台标记时，启动检查、手动检查和配置 CDK 后的版本检查都会优先免 CDK 查询 MirrorChyan，查询失败才回退 GitHub。选择下载源不会改变查询顺序。频道可选 `stable`（默认）、`beta` 和 `alpha`。命令行选项只影响本次执行，更新命令与 `-d` 互斥。
 
-CDK 通过隐藏输入加密保存在用户目录。自动化可用环境变量 `MAAPICLI_MIRRORCHYAN_CDK` 临时覆盖。更新偏好单独保存在 `config/maa_pi_update.json`。
+| 下载源 | 下载行为 |
+| --- | --- |
+| `auto` | 项目支持 MirrorChyan 且已有 CDK 时优先使用镜像，否则使用 GitHub。网络、服务、授权或资源不可用时，自动切换到另一可用来源一次。 |
+| `github` | 仅从 GitHub 下载已确认版本的发布包。 |
+| `mirrorchyan` | 仅从 MirrorChyan 下载。缺少 CDK 时，可在交互模式下输入。 |
+
+自动换源始终锁定已确认的版本，不会要求用户临时提供 CDK，也不会改变下载偏好。取消下载、磁盘写入失败、缺少 SHA-256 或校验不通过时，更新立即停止。更新偏好保存在 `config/maa_pi_update.json`。
+
+### MirrorChyan CDK
+
+在 `Update management` 中选择 `Configure MirrorChyan CDK`，通过隐藏输入设置密钥。选择 `Use for this session only` 可在当前进程内重复使用，退出后失效，已保存的密钥保持不变。选择 `Save securely` 会通过系统凭据存储或本地加密机制保存。读取时依次使用本次输入的临时密钥、环境变量 `MAAPICLI_MIRRORCHYAN_CDK`、已加密保存的密钥。配置后的免 CDK 版本检查不会验证密钥。
+
+通过 MirrorChyan 下载时，客户端直接使用授权响应显示本地到期时间及剩余完整天数，不额外请求。缺少到期信息时显示 `Unknown`。启动时不查询有效期，也不缓存到期时间。
+
+**手动查询可能消耗一次当日下载额度。** 执行 `--check-cdk` 并确认后，客户端仅查询当前项目的 MirrorChyan 授权信息，不下载文件。没有已配置的密钥时，可以在终端隐藏输入，仅用于这次查询。脚本可用 `--check-cdk --yes` 跳过确认，须提前提供凭据。查询成功返回 `0`，取消、查询失败、密钥无效或过期返回 `1`。此命令与 `-d`、`--update`、`--check-update`、`--source` 互斥。
+
+### 安装与恢复
 
 **请把项目放在独立目录内。** 更新会替换整个项目目录，包括随包提供的客户端和 MaaFramework。仅 `config/`、`debug/` 自动迁移，其他个人文件保留在相邻的 `.maapicli-update/<安装标识>/backup/` 中。更新前请退出其他实例，在 Windows 上建议从项目的上级目录启动命令，避免终端占用安装目录。
 
