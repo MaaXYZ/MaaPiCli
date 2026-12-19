@@ -1,0 +1,99 @@
+#include "Updater/Update.h"
+#include <iostream>
+#include <stdexcept>
+
+namespace
+{
+// Keep assertions active in release builds.
+void require(bool ok, const char* message)
+{
+    if (!ok) {
+        throw std::runtime_error(message);
+    }
+}
+
+// Verify discovery and asset selection without a network connection or real CDK.
+void test_providers()
+{
+    using namespace update;
+    Project project { "Example", "v1.0.0", "https://github.com/example/demo", "Demo", true };
+    int calls = 0;
+    auto query = [&](const std::string& url) -> std::string {
+        ++calls;
+        require(url.starts_with("https://mirrorchyan.com/api/resources/Demo/latest?"), "MirrorChyan must be first");
+        require(url.find("cdk=") == std::string::npos && url.find("current_version=") == std::string::npos, "public check only");
+        require((url.find("&arch=") != std::string::npos) == *project.multi, "platform routing");
+        return R"({"code":0,"data":{"version_name":"v1.0.0","release_note":"note"}})";
+    };
+    require(check(project, "stable", query).version == "v1.0.0" && calls == 1, "no redundant GitHub check");
+    project.multi = false;
+    require(check(project, "stable", query).notes == "note" && calls == 2, "universal resource");
+    auto fallback = check(project, "stable", [](const std::string& url) -> std::string {
+        if (url.starts_with("https://mirrorchyan.com")) {
+            return R"({"code":1})";
+        }
+        require(url == "https://api.github.com/repos/example/demo/releases/latest", "fallback endpoint");
+        return R"({"tag_name":"v2.0.0"})";
+    });
+    require(fallback.source == "github" && !fallback.warning.empty(), "fallback after API failure");
+    require(source_for(project, "auto", false) == "github" && source_for(project, "auto", true) == "mirrorchyan", "download preference");
+    auto full = assets(project, "stable", "v2.0.0", "mirrorchyan", "abc+123", [](const std::string& url) -> std::string {
+        require(url.ends_with("&cdk=abc%2B123"), "key encoding");
+        return R"({"code":0,"data":{"version_name":"v2.0.0","update_type":"full","url":"https://example.org/file","filesize":123}})";
+    });
+    require(full.size() == 1 && full.front().size == 123, "full package");
+    for (auto invalid : { R"({"code":0,"data":{"version_name":"v3.0.0","update_type":"full","url":"https://example.org/a"}})",
+                          R"({"code":0,"data":{"version_name":"v2.0.0","update_type":"incremental","url":"https://example.org/a"}})",
+                          R"({"code":403,"msg":"secret"})" }) {
+        bool rejected = false;
+        try {
+            assets(project, "stable", "v2.0.0", "mirrorchyan", "secret", [&](const auto&) { return invalid; });
+        }
+        catch (const std::runtime_error& e) {
+            rejected = std::string(e.what()).find("secret") == std::string::npos;
+        }
+        require(rejected, "reject mismatched, partial and unauthorized downloads without leaking credentials");
+    }
+    project.rid.clear();
+    auto list = [](const auto&) {
+        return R"([{"tag_name":"v2.0.0-alpha.1","draft":false},{"tag_name":"v1.4.0","draft":true},{"tag_name":"v1.3.0-rc.1","draft":false}])";
+    };
+    require(check(project, "beta", list).version == "v1.3.0-rc.1", "beta filtering");
+    require(check(project, "alpha", list).version == "v2.0.0-alpha.1", "alpha filtering");
+#if defined(_WIN32)
+    std::string platform = "win";
+#elif defined(__APPLE__)
+    std::string platform = "macos";
+#else
+    std::string platform = "linux";
+#endif
+#if defined(__aarch64__) || defined(_M_ARM64)
+    platform += "-aarch64";
+#else
+    platform += "-x86_64";
+#endif
+    auto packages = assets(project, "stable", "v1.1.0", "github", "", [&](const std::string& url) {
+        require(url.ends_with("/tags/v1.1.0"), "pin the confirmed tag");
+        return R"({"tag_name":"v1.1.0","draft":false,"assets":[{"name":")" + platform + R"(-MFAA.zip"},{"name":")" + platform
+               + R"(-PiCLI.tar.gz"},{"name":")" + platform + R"(-other.zip"}]})";
+    });
+    require(packages.size() == 1 && packages[0].name.ends_with("-PiCLI.tar.gz"), "select correct client");
+}
+}
+
+// Exercise version ordering, invalid tags and provider contracts.
+int main()
+{
+    using namespace update;
+    try {
+        require(version("v1.0.10") > version("1.0.9"), "compare numerically");
+        require(version("1.0.0") > version("1.0.0-rc.2") && version("1.0.0-beta.10") > version("1.0.0-alpha.99"), "stage order");
+        require(version("v1.0.0+abc") == version("1.0.0") && !version("v1/../2") && !version("2.0.0-nightly"), "version metadata");
+        test_providers();
+        return 0;
+    }
+    catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}
