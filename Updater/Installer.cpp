@@ -63,7 +63,13 @@ void identity(const Path& root, const std::string& project, const std::string& t
 void restore(const Plan& p)
 {
     identity(p.backup(), p.project, p.current);
-    p.save("restoring");
+    try {
+        p.save("restoring");
+    }
+    catch (const std::exception&) {
+        // A full disk can prevent journal writes. The previous phase and backup
+        // still identify the interrupted transaction, so restore the files first.
+    }
     if (fs::exists(p.root)) {
         identity(p.root, p.project, p.target);
         fs::rename(p.root, p.work() / ("failed-" + p.transaction));

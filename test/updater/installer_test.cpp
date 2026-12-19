@@ -37,7 +37,7 @@ int main()
     const auto tmp = fs::canonical(fs::temp_directory_path())
                      / ("pi-transaction-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             Plan p { tmp / path("example 项目 " + std::to_string(i)), "Renamed", "test", "v1.0.0", "v2.0.0", std::to_string(i) };
             fixture(p);
             std::string phase;
@@ -54,12 +54,19 @@ int main()
                 }
                 continue;
             }
-            if (i == 1 || i == 2) {
+            if (i == 1 || i == 2 || i == 5) {
                 if (i == 2) {
                     write_file(p.stage() / "interface.json", R"({"name":"wrong","version":"v2.0.0"})");
                 }
                 try {
-                    install(p, [](const auto&) { return false; });
+                    install(p, [&](const auto&) {
+                        if (i == 5) {
+                            // Force a journal write error while the new version is installed.
+                            fs::remove(p.work() / "state.json");
+                            fs::create_directory(p.work() / "state.json");
+                        }
+                        return false;
+                    });
                     return 1;
                 }
                 catch (const std::runtime_error&) {
