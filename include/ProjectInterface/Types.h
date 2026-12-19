@@ -416,6 +416,8 @@ struct InterfaceData
     std::string contact;
     std::string license;
     std::string github;
+    std::string mirrorchyan_rid;
+    std::optional<bool> mirrorchyan_multiplatform;
 
     std::vector<Controller> controller;
     std::vector<Resource> resource;
@@ -442,6 +444,8 @@ struct InterfaceData
         MEO_OPT contact,
         MEO_OPT license,
         MEO_OPT github,
+        MEO_OPT mirrorchyan_rid,
+        MEO_OPT mirrorchyan_multiplatform,
         controller,
         resource,
         MEO_OPT task,

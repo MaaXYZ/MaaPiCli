@@ -58,6 +58,19 @@ int main()
 
     const std::filesystem::path fixture_dir = MAAPICLI_TEST_FIXTURE_DIR;
     {
+        // An omitted platform policy must not become an explicit single-platform declaration.
+        auto data = json::parse(R"({"interface_version":2,"mirrorchyan_rid":"Example","controller":[],"resource":[]})").value();
+        for (auto policy : { std::optional<bool> { }, std::optional<bool> { false }, std::optional<bool> { true } }) {
+            if (policy.has_value()) {
+                data["mirrorchyan_multiplatform"] = *policy;
+            }
+            const auto parsed = Parser::parse_interface(data);
+            require(
+                parsed && parsed->mirrorchyan_rid == "Example" && parsed->mirrorchyan_multiplatform == policy,
+                "MirrorChyan PI metadata");
+        }
+    }
+    {
         // Configuration saves must preserve the difference between legacy defaults,
         // explicitly disabling all pretasks, and selecting named pretasks.
         const std::vector<std::optional<std::vector<std::string>>> selections {
