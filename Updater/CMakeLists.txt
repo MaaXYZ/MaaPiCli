@@ -31,6 +31,11 @@ endif()
 
 add_executable(MaaPiCliUpdater main.cpp)
 target_link_libraries(MaaPiCliUpdater PRIVATE MaaPiCliUpdateLocal)
+if(LINUX AND "c++" IN_LIST CMAKE_CXX_IMPLICIT_LINK_LIBRARIES AND DEFINED XTOOLS_ROOT)
+    # MaaDeps ships libc++ beside the CLI. The external helper must outlive that directory.
+    target_link_options(MaaPiCliUpdater PRIVATE -nostdlib++)
+    target_link_libraries(MaaPiCliUpdater PRIVATE -Wl,-Bstatic c++ c++abi unwind -Wl,-Bdynamic)
+endif()
 install(TARGETS MaaPiCliUpdater RUNTIME DESTINATION bin)
 
 if(MaaPiCli_BUILD_TESTS)
