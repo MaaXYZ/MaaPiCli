@@ -20,6 +20,7 @@ private:
     bool menu();
     bool prepare(const Release& release, std::string source);
     bool prompt_key();
+    int check_cdk();
     void remember_check();
 
     Path root_;

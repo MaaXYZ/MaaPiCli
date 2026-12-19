@@ -72,7 +72,7 @@ UpdateInteractor::UpdateInteractor(Path root, Project project, Options options, 
     if (!options_.source.empty()) {
         settings_.source = options_.source;
     }
-    if (!options_.install && !options_.check && !options_.direct && !options_.disable && settings_.startup
+    if (!options_.install && !options_.check && !options_.check_cdk && !options_.direct && !options_.disable && settings_.startup
         && std::time(nullptr) - settings_.checked >= 86400) {
         pending_ = std::async(std::launch::async, [this] { return query(); });
     }
@@ -396,9 +396,34 @@ bool UpdateInteractor::interact(bool automatic)
     }
 }
 
+// Only a dedicated, confirmed inquiry may request authorization outside a download.
+int UpdateInteractor::check_cdk()
+{
+    if (project_.rid.empty() || !project_.multi.has_value()) {
+        throw std::runtime_error("This project does not specify a MirrorChyan RID and platform policy.");
+    }
+    if (!options_.yes && !confirm("Checking CDK validity may consume one daily download quota.\nContinue?")) {
+        return 1;
+    }
+    auto key = credentials_.get();
+    if (key.empty() && !options_.yes) {
+        std::cout << "MirrorChyan CDK (hidden, this query only): " << std::flush;
+        key = read_hidden_line().value_or("");
+        std::cout << '\n';
+    }
+    const auto expires =
+        cdk_expiration(project_, settings_.channel, key, [](const auto& url) { return get_https(url, [] { return false; }); });
+    const auto status = describe_cdk(expires, std::time(nullptr));
+    std::cout << status.description;
+    return status.expired ? 1 : 0;
+}
+
 // A successful handoff is pending, not a confirmed installation.
 int UpdateInteractor::command()
 {
+    if (options_.check_cdk) {
+        return check_cdk();
+    }
     return present(query(), false) ? 10 : 0;
 }
 }

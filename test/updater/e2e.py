@@ -78,6 +78,24 @@ def package(server, candidate):
     server.digest = digest.hexdigest()
 
 
+def check_cdk(server, executable, run):
+    """Confirm quota consent, a single authorization and no download or startup request."""
+    options = {key: value for key, value in run.items() if key != "stdin"}
+    missing = subprocess.run([executable, "--check-cdk", "--yes"], **run)
+    assert missing.returncode == 1 and not server.calls
+    options["env"] = dict(run["env"], MAAPICLI_MIRRORCHYAN_CDK="test-only")
+    for args, reply, expected in [([], b"n\n", 1), ([], b"y\n", 0), (["--yes"], b"", 0)]:
+        server.calls.clear()
+        result = subprocess.run([executable, "--check-cdk", *args], input=reply, **options)
+        output = result.stdout + result.stderr
+        assert result.returncode == expected and b"test-only" not in output, output
+        assert (b"quota" in output) == (not args)
+        assert server.calls == ([] if expected else ["authorize"]), server.calls
+        if not expected:
+            assert b"Remaining: 30 days" in output and b"Expiration: " in output
+    server.calls.clear()
+
+
 def exercise(server, folder, client, helper, runtime, broken):
     """Check both a successful GitHub install and rollback after an authorized mirror download."""
     parent = folder / ("rollback" if broken else "success")
@@ -119,6 +137,7 @@ def exercise(server, folder, client, helper, runtime, broken):
     server.calls.clear()
     run = dict(cwd=parent, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
     if not broken:
+        check_cdk(server, root / entry, run)
         subprocess.run([root / entry, "-d"], **run)
         assert not server.calls, server.calls
         assert not (root / "config/maa_pi_update.json").exists()

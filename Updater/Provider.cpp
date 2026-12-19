@@ -135,7 +135,7 @@ json::value mirror(const Project& p, const std::string& channel, const std::stri
     if (code && *code != 0) {
         throw mirror_error(response.status, *code);
     }
-    if (code && response.status >= 200 && response.status < 300 && !result->get("data", "version_name", "").empty()) {
+    if (code && response.status >= 200 && response.status < 300 && result->contains("data") && result->at("data").is_object()) {
         return std::move(result->at("data"));
     }
     throw UpdateError(Failure::Service, "Invalid MirrorChyan response (HTTP " + std::to_string(response.status) + ")", response.status);
@@ -210,6 +210,16 @@ std::optional<Version> version(const std::string& tag)
     return result;
 }
 
+// A manual inquiry may issue a signed URL. Return only expiry metadata and never fetch the package.
+long long cdk_expiration(const Project& project, const std::string& channel, const std::string& cdk, const Get& get)
+{
+    if (cdk.empty()) {
+        throw std::runtime_error("No MirrorChyan CDK configured");
+    }
+    const auto data = mirror(project, channel, cdk, get);
+    return integer_field<long long>(data, "cdk_expired_time").value_or(0);
+}
+
 // Keep discovery independent of the user's download preference and credentials.
 Release check(const Project& p, const std::string& channel, const Get& get)
 {
@@ -217,7 +227,11 @@ Release check(const Project& p, const std::string& channel, const Get& get)
     if (!p.rid.empty()) {
         try {
             const auto data = mirror(p, channel, "", get);
-            return { data.get("version_name", ""), data.get("release_note", ""), "mirrorchyan", { } };
+            const auto tag = data.get("version_name", "");
+            if (tag.empty()) {
+                throw UpdateError(Failure::Service, "Missing MirrorChyan version");
+            }
+            return { tag, data.get("release_note", ""), "mirrorchyan", { } };
         }
         catch (const std::exception& e) {
             if (p.github.empty()) {
@@ -314,6 +328,9 @@ Options options(int argc, char** argv)
         else if (a == "--check-update") {
             o.check = true;
         }
+        else if (a == "--check-cdk") {
+            o.check_cdk = true;
+        }
         else if (a == "--no-update-check") {
             o.disable = true;
         }
@@ -330,8 +347,8 @@ Options options(int argc, char** argv)
             throw std::runtime_error("Unknown argument");
         }
     }
-    if ((o.direct && (o.check || o.install)) || (o.check && o.install) || (!o.install && (o.yes || !o.source.empty()))
-        || (!o.install && !o.check && !o.channel.empty())
+    if (o.direct + o.check + o.install + o.check_cdk > 1 || (!o.install && !o.source.empty()) || (o.yes && !o.install && !o.check_cdk)
+        || (!o.install && !o.check && !o.check_cdk && !o.channel.empty())
         || (!o.channel.empty() && o.channel != "alpha" && o.channel != "beta" && o.channel != "stable")
         || (!o.source.empty() && o.source != "auto" && o.source != "github" && o.source != "mirrorchyan")) {
         throw std::runtime_error("Invalid update arguments");

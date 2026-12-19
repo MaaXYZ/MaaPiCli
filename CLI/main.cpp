@@ -143,7 +143,7 @@ try {
             }
         }
     }
-    if (args.check || args.install) {
+    if (args.check || args.install || args.check_cdk) {
         auto data = MAA_PROJECT_INTERFACE_NS::Parser::parse_interface(root / "interface.json");
         if (!data) {
             return 1;

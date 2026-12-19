@@ -94,12 +94,13 @@ struct Version
 
 struct Options
 {
-    bool check = false, install = false, yes = false, disable = false, direct = false;
+    bool check = false, check_cdk = false, install = false, yes = false, disable = false, direct = false;
     std::string channel, source;
 };
 
 std::optional<Version> version(const std::string& tag);
 Options options(int argc, char** argv);
+long long cdk_expiration(const Project& project, const std::string& channel, const std::string& cdk, const Get& get);
 Release check(const Project& project, const std::string& channel, const Get& get);
 std::vector<Asset> assets(
     const Project& project,

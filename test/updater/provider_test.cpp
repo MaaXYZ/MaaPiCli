@@ -27,6 +27,20 @@ void test_options()
     const auto install = parse({ "cli", "--update", "--yes", "--channel", "beta", "--source", "github" });
     require(install.install && install.yes && install.channel == "beta" && install.source == "github", "unattended update");
     require(parse({ "cli", "--no-update-check" }).disable, "disable the startup check");
+    const auto inquiry = parse({ "cli", "--check-cdk", "--yes" });
+    require(inquiry.check_cdk && inquiry.yes && !inquiry.install && !inquiry.check, "separate CDK command");
+    for (auto flag : { "--check-update", "--update", "-d", "--source" }) {
+        std::vector<std::string> args { "cli", "--check-cdk", flag };
+        if (std::string_view(flag) == "--source") {
+            args.push_back("github");
+        }
+        try {
+            parse(args);
+            throw std::logic_error("Conflicting CDK arguments accepted");
+        }
+        catch (const std::runtime_error&) {
+        }
+    }
     for (auto flag : { "--check-update", "--update", "--yes", "--channel", "--source" }) {
         try {
             parse({ "cli", "-d", flag });
@@ -131,6 +145,17 @@ void test_providers()
         }
         require(rejected, "reject mismatched, partial and unauthorized downloads without leaking credentials");
     }
+    require(
+        cdk_expiration(
+            project,
+            "stable",
+            "test-only",
+            [](const std::string& url) {
+                require(url.ends_with("&cdk=test-only"), "manual check needs authorization");
+                return HttpResponse { 200, R"({"code":0,"data":{"cdk_expired_time":1800000000}})" };
+            })
+            == 1'800'000'000,
+        "inquiry needs no URL or version");
     project.rid.clear();
     auto list = [](const auto&) {
         return HttpResponse {
