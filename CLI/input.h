@@ -9,6 +9,9 @@
 #include <string_view>
 #include <vector>
 
+// Read a credential from the terminal with echo disabled.
+std::optional<std::string> read_hidden_line();
+
 // These helpers distinguish an empty line, which can select a default, from a
 // closed input stream. Nullopt means the interaction was aborted.
 [[nodiscard]] std::optional<std::string>
