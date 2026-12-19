@@ -175,6 +175,27 @@ def check_failures(server, executable, run):
     server.scenario = "normal"
 
 
+def check_session(server, executable, run):
+    """Drive the update menu through a POSIX terminal and verify the key dies with the process."""
+    config = executable.parent / "config/maa_pi_config.json"
+    config.write_text(json.dumps(dict(controller=dict(name="first-controller"), resource="default-resource",
+                                      task=[dict(name="main-task")])))
+    master, terminal = os.openpty()
+    try:
+        os.write(master, b"8\n4\n1\ntest-only\n8\n9\n")
+        result = subprocess.run([executable, "--no-update-check"], **dict(run, stdin=terminal))
+        output = result.stdout + result.stderr
+        assert result.returncode == 0 and b"MirrorChyan CDK: Session only" in output, output[-1000:]
+        assert server.calls == ["check"] and b"test-only" not in output
+        assert b"test-only" not in config.read_bytes()
+    finally:
+        os.close(terminal)
+        os.close(master)
+    server.calls.clear()
+    result = subprocess.run([executable, "--check-cdk", "--yes"], **run)
+    assert result.returncode == 1 and not server.calls
+
+
 def exercise(server, folder, client, helper, runtime, broken, fallback=False):
     """Check both a successful GitHub install and rollback after an authorized mirror download."""
     server.scenario = "quota" if fallback else "normal"
@@ -222,6 +243,8 @@ def exercise(server, folder, client, helper, runtime, broken, fallback=False):
         assert not server.calls, server.calls
         assert not (root / "config/maa_pi_update.json").exists()
         check_failures(server, root / entry, run)
+        if os.name == "posix":
+            check_session(server, root / entry, run)
     if fallback:
         options = {key: value for key, value in run.items() if key != "stdin"}
         result = subprocess.run([root / entry, "--update"], input=b"y\n", **options)
