@@ -84,4 +84,32 @@ std::string read_file(const Path& file);
 void write_file(const Path& file, const std::string& content);
 std::string id(const std::string& value);
 Path work_dir(const Path& root);
+#ifdef _WIN32
+inline constexpr auto helper = "MaaPiCliUpdater.exe";
+#else
+inline constexpr auto helper = "MaaPiCliUpdater";
+#endif
+
+struct Plan
+{
+    Path root;
+    Path entry;
+    std::string project;
+    std::string current;
+    std::string target;
+    std::string transaction;
+    bool restart = false;
+
+    Path work() const;
+    Path backup() const;
+    Path stage() const;
+    void save(const std::string& phase) const;
+};
+
+using Verify = std::function<bool(const Path&)>;
+void validate_package(const Plan& plan, const Path& candidate);
+void migrate(const Path& from, const Path& to, const std::vector<Path>& files = { "config", "debug" });
+void install(const Plan& plan, const Verify& verify);
+void recover(const Path& work);
+Plan read_plan(const Path& work, std::string& phase);
 }
