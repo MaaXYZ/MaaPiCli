@@ -72,6 +72,10 @@ std::vector<Asset> assets(
     const std::string& cdk,
     const Get& get);
 std::string source_for(const Project& project, const std::string& preference, bool has_key);
+std::string get_https(const std::string& url, const Cancel& cancel);
+Path download(const Asset& asset, const Path& cache, const Cancel& cancel);
+std::string sha256(const Path& file);
+Path extract(const Path& file, const Path& stage, const Cancel& cancel);
 Settings load_settings(const Path& root);
 void save_settings(const Path& root, const Settings& settings);
 std::string utf8(const Path& path);
