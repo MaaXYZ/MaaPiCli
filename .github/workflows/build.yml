@@ -11,6 +11,8 @@ on:
             - '.github/workflows/meta.yml'
             - '.github/actions/setup-maafw/**'
             - 'CLI/**'
+            - 'Updater/**'
+            - 'test/updater/**'
             - 'Impl/**'
             - 'include/**'
             - 'maafw-version.txt'
@@ -29,6 +31,8 @@ on:
             - '.github/workflows/meta.yml'
             - '.github/actions/setup-maafw/**'
             - 'CLI/**'
+            - 'Updater/**'
+            - 'test/updater/**'
             - 'Impl/**'
             - 'include/**'
             - 'maafw-version.txt'
@@ -133,7 +137,7 @@ jobs:
                   cmake_args=(
                     -S .
                     -B build-maapicli
-                    -DCMAKE_PREFIX_PATH="${{ steps.setup-maafw.outputs.install-prefix }};${{ steps.setup-maafw.outputs.dependency-prefix }}"
+                    -DCMAKE_PREFIX_PATH="${{ steps.setup-maafw.outputs.updater-prefix }};${{ steps.setup-maafw.outputs.install-prefix }};${{ steps.setup-maafw.outputs.dependency-prefix }}"
                     -DCMAKE_BUILD_TYPE="$build_config"
                   )
 
@@ -246,13 +250,13 @@ jobs:
 
                   if [[ "${{ runner.os }}" == "Windows" ]]; then
                       find "${{ steps.setup-maafw.outputs.install-prefix }}/bin" -maxdepth 1 -type f \( -name '*.dll' -o -name '*.exe' \) -exec cp {} package/bin/ \;
-                      cp install-maapicli/bin/MaaPiCli.exe package/bin/
+                      cp install-maapicli/bin/MaaPiCli.exe install-maapicli/bin/MaaPiCliUpdater.exe package/bin/
                   elif [[ "${{ runner.os }}" == "Linux" ]]; then
                       cp -a "${{ steps.setup-maafw.outputs.install-prefix }}/bin"/*.so* package/bin/
-                      cp install-maapicli/bin/MaaPiCli package/bin/
+                      cp install-maapicli/bin/MaaPiCli install-maapicli/bin/MaaPiCliUpdater package/bin/
                   else
                       cp -a "${{ steps.setup-maafw.outputs.install-prefix }}/bin"/*.dylib package/bin/
-                      cp install-maapicli/bin/MaaPiCli package/bin/
+                      cp install-maapicli/bin/MaaPiCli install-maapicli/bin/MaaPiCliUpdater package/bin/
                   fi
 
                   cp README.md package/

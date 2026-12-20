@@ -538,4 +538,34 @@ std::string SecretStore::decrypt(const std::string& context, const std::string& 
     return decrypted;
 }
 
+// File-backed credentials are erased by the caller. Keychain stores the value separately.
+bool SecretStore::erase(const std::string& context)
+{
+#if defined(__APPLE__)
+    const auto account = keychain_account(context);
+    SecKeychainItemRef item = nullptr;
+    auto status = SecKeychainFindGenericPassword(
+        nullptr,
+        kServiceName.size(),
+        kServiceName.data(),
+        account.size(),
+        account.data(),
+        nullptr,
+        nullptr,
+        &item);
+    if (status == errSecItemNotFound) {
+        return true;
+    }
+    if (status != errSecSuccess) {
+        return false;
+    }
+    status = SecKeychainItemDelete(item);
+    CFRelease(item);
+    return status == errSecSuccess;
+#else
+    (void)context;
+    return true;
+#endif
+}
+
 MAA_PROJECT_INTERFACE_NS_END

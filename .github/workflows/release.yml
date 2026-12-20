@@ -99,6 +99,11 @@ jobs:
                       name="$(basename "$directory")"
                       (
                           cd "$directory"
+                          if [[ "$name" == *-windows-* ]]; then
+                              test -f bin/MaaPiCliUpdater.exe
+                          else
+                              chmod +x bin/MaaPiCli bin/MaaPiCliUpdater
+                          fi
                           zip -qr "../${name}-${RELEASE_TAG}.zip" .
                       )
                   done

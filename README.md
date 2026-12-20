@@ -20,6 +20,45 @@ MaaFramework 官方提供的命令行 ProjectInterface Client，用于通过终�
 
 Windows 下使用 `MaaPiCli.exe`。程序以 MaaFramework 运行库所在目录作为项目资源和用户数据目录，而不是以终端当前工作目录为准；通常该目录也是可执行文件所在的项目目录。用户配置保存在该目录下的 `config/maa_pi_config.json`。首次使用时请先通过交互模式完成配置，再使用 `-d`。
 
+## 更新当前项目
+
+在主菜单选择 `Update management`，可以检查版本、更改频道和下载源、配置或清除 MirrorChyan CDK、关闭启动检查和查看备份。交互启动默认每 24 小时后台检查一次，发现新版本后由用户确认安装。`-d` 不检查更新。
+
+```bash
+./MaaPiCli --check-update
+./MaaPiCli --check-cdk
+./MaaPiCli --update
+./MaaPiCli --update --channel beta --source github
+./MaaPiCli --update --yes
+./MaaPiCli --no-update-check
+```
+
+项目声明 MirrorChyan RID 和多平台标记时，启动检查、手动检查和配置 CDK 后的版本检查都会优先免 CDK 查询 MirrorChyan，查询失败才回退 GitHub。选择下载源不会改变查询顺序。频道可选 `stable`（默认）、`beta` 和 `alpha`。命令行选项只影响本次执行，更新命令与 `-d` 互斥。
+
+| 下载源 | 下载行为 |
+| --- | --- |
+| `auto` | 项目支持 MirrorChyan 且已有 CDK 时优先使用镜像，否则使用 GitHub。网络、服务、授权或资源不可用时，自动切换到另一可用来源一次。 |
+| `github` | 仅从 GitHub 下载已确认版本的发布包。 |
+| `mirrorchyan` | 仅从 MirrorChyan 下载。缺少 CDK 时，可在交互模式下输入。 |
+
+自动换源始终锁定已确认的版本，不会要求用户临时提供 CDK，也不会改变下载偏好。取消下载、磁盘写入失败、缺少 SHA-256 或校验不通过时，更新立即停止。更新偏好保存在 `config/maa_pi_update.json`。
+
+### MirrorChyan CDK
+
+在 `Update management` 中选择 `Configure MirrorChyan CDK`，通过隐藏输入设置密钥。选择 `Use for this session only` 可在当前进程内重复使用，退出后失效，已保存的密钥保持不变。选择 `Save securely` 会通过系统凭据存储或本地加密机制保存。读取时依次使用本次输入的临时密钥、环境变量 `MAAPICLI_MIRRORCHYAN_CDK`、已加密保存的密钥。配置后的免 CDK 版本检查不会验证密钥。
+
+通过 MirrorChyan 下载时，客户端直接使用授权响应显示本地到期时间及剩余完整天数，不额外请求。缺少到期信息时显示 `Unknown`。启动时不查询有效期，也不缓存到期时间。
+
+**手动查询可能消耗一次当日下载额度。** 执行 `--check-cdk` 并确认后，客户端仅查询当前项目的 MirrorChyan 授权信息，不下载文件。没有已配置的密钥时，可以在终端隐藏输入，仅用于这次查询。脚本可用 `--check-cdk --yes` 跳过确认，须提前提供凭据。查询成功返回 `0`，取消、查询失败、密钥无效或过期返回 `1`。此命令与 `-d`、`--update`、`--check-update`、`--source` 互斥。
+
+### 安装与恢复
+
+**请把项目放在独立目录内。** 更新会替换整个项目目录，包括随包提供的客户端和 MaaFramework。仅 `config/`、`debug/` 自动迁移，其他个人文件保留在相邻的 `.maapicli-update/<安装标识>/backup/` 中。更新前请退出其他实例，在 Windows 上建议从项目的上级目录启动命令，避免终端占用安装目录。
+
+命令行 `--update --yes` 允许无人值守安装。退出码 `10` 表示已交接给外部更新器，请使用输出中的辅助程序路径和事务号运行 `MaaPiCliUpdater --wait <事务号>`，返回 `0` 才表示安装已完成。未发生安装的正常检查返回 `0`。若更新中断，请关闭所有实例，在对应的外部工作目录运行 `MaaPiCliUpdater --recover`，保留 `state.json`、`update.log` 和备份以便排查。
+
+项目作者需要在 `interface.json` 中声明名称、版本和实际发布当前项目整包的渠道，随包提供与客户端同目录的 `MaaPiCliUpdater`（Windows 下带 `.exe`）。请保持入口文件名一致，提供 ZIP 或 tar.gz 整包及 SHA-256。有关平台命名和待上游确认的迁移字段，请参阅[项目更新器设计稿](https://github.com/MaaXYZ/MaaPiCli/issues/67)。
+
 ## 本地编译
 
 仓库根目录的 `maafw-version.txt` 锁定本版本 MaaPiCli 使用的 MaaFramework release tag。fork、历史 tag 或 release 包中都带有这个文件，可以直接确认应使用的 runtime 版本。
@@ -27,6 +66,8 @@ Windows 下使用 `MaaPiCli.exe`。程序以 MaaFramework 运行库所在目录�
 从 MaaFramework v6.0.0 起，Agent 通信协议升级到版本 9；项目的 Agent 服务端也需要使用兼容协议 9 的 MaaFramework，才能与 MaaPiCli 连接。
 
 编译需要 CMake 3.28 或更新版本、支持 C++20 的编译器，以及 Boost（system、regex）和 OpenCV（core、imgproc、imgcodecs）的开发包。Linux 还需要安装 `libssl-dev` 或发行版等价的 OpenSSL 开发包。
+
+默认构建更新器还需要 meojson、支持 HTTPS 的 libcurl 7.85+、libarchive 和 zlib。MSVC 构建请提供静态 libarchive。可用 `-DMaaPiCli_BUILD_UPDATER=OFF` 关闭更新功能。单独构建 Core 不引入网络和解压依赖。
 
 先查看 `maafw-version.txt`，从 [MaaFramework Releases](https://github.com/MaaXYZ/MaaFramework/releases) 下载对应版本的 `MAA-<os>-<arch>-<version>.zip`。解压后将其目录和其他依赖的安装前缀传入 `CMAKE_PREFIX_PATH`：
 
@@ -185,8 +226,6 @@ xdb -s '<UDID>' ddi prepare --wifi auto
 | Markdown 渲染 | `contact`、`license`、`welcome`、`description` 等支持 Markdown 的文本字段 | CLI 以纯文本原样输出，不渲染 Markdown 语法 |
 | focus 通知渠道 | `focus.display` 的 `toast`、`notification`、`dialog`、`modal` 渠道 | CLI 不具备 toast/系统通知/弹窗能力；消息降级为控制台输出，`modal` 不阻塞流水线 |
 | 分组折叠 | `group.default_expand` | CLI 无折叠/展开概念，始终平铺显示 |
-| 软件更新 | `github` 字段的版本检查与自动更新 | CLI 仅展示 GitHub 地址，不提供更新功能 |
-| 资源分发 | `mirrorchyan_rid`、`mirrorchyan_multiplatform` | 资源包分发管理不属于 CLI 职责 |
 
 ### 降级实现
 
